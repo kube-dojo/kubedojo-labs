@@ -154,6 +154,9 @@ spec:
     targetPort: 80
 EOF
 kubectl -n netpol-lab wait --for=condition=Ready pod/frontend pod/backend pod/database --timeout=90s
+# On a fresh cluster the lab Pods can be Ready before cluster DNS answers, and
+# step 1's baseline lookup is a single attempt: wait, bounded, for the answer.
+kd-wait kd-dns succeeds backend database.netpol-lab.svc.cluster.local
 
 if [ -d /home/ubuntu ]; then
   chown -R ubuntu:ubuntu /home/ubuntu/ 2>/dev/null || true

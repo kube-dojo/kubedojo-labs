@@ -207,6 +207,15 @@ spec:
 EOF
 kubectl -n trace-lab wait --for=condition=Available deployment/trace-backend --timeout=90s
 kubectl -n trace-lab wait --for=condition=Ready pod/client pod/control --timeout=90s
+# On a fresh cluster the lab Pods can be Ready before cluster DNS answers, and
+# step 1's lookups are single attempts: wait, bounded, for trace-svc's answer.
+svc_ip=$(kubectl -n trace-lab get service trace-svc -o jsonpath='{.spec.clusterIP}')
+[ -n "$svc_ip" ]
+for _ in $(seq 30); do
+  kd-dns trace-svc.trace-lab.svc.cluster.local. "$svc_ip" >/dev/null 2>&1 && break
+  sleep 2
+done
+kd-dns trace-svc.trace-lab.svc.cluster.local. "$svc_ip"
 
 if [ -d /home/ubuntu ]; then
   chown -R ubuntu:ubuntu /home/ubuntu/ 2>/dev/null || true

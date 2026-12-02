@@ -10,6 +10,9 @@
 set -euo pipefail
 
 kubectl wait --for=condition=Ready node --all --timeout=90s
+# Step 4's lookups are single attempts: on a fresh cluster CoreDNS can still be
+# starting, so wait, bounded, until its Deployment reports every replica ready.
+kubectl -n kube-system rollout status deployment/coredns --timeout=90s
 
 _seed_k_bashrc() {
   local home line
