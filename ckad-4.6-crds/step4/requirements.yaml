@@ -1,0 +1,40 @@
+{
+  "requirements": [
+    {
+      "id": "only-corrected-cache",
+      "outcome": "Store good-cache with memoryLimit 256 and policy lru, with no invalid examples stored.",
+      "assertion": "The only Cache is good-cache and its live spec has both expected values.",
+      "negative": "negative/no-corrected-cache.sh"
+    },
+    {
+      "id": "bad-type-refused",
+      "outcome": "Reject bad-type with the diagnostic spec.memoryLimit in body must be of type integer.",
+      "assertion": "A new server-side dry run with strict field validation must fail with that specific diagnostic.",
+      "negative": "negative/bad-type-allowed.sh"
+    },
+    {
+      "id": "too-small-refused",
+      "outcome": "Reject too-small with the diagnostic spec.memoryLimit in body should be greater than or equal to 128.",
+      "assertion": "A new server-side dry run with strict field validation must fail with that specific diagnostic.",
+      "negative": "negative/too-small-allowed.sh"
+    },
+    {
+      "id": "bad-policy-refused",
+      "outcome": "Reject bad-policy with the diagnostic spec.policy: Unsupported value: \"fifo\".",
+      "assertion": "A new server-side dry run with strict field validation must fail with that specific diagnostic.",
+      "negative": "negative/fifo-allowed.sh"
+    },
+    {
+      "id": "no-limit-refused",
+      "outcome": "Reject no-limit with the diagnostic spec.memoryLimit: Required value.",
+      "assertion": "A new server-side dry run with strict field validation must fail with that specific diagnostic.",
+      "negative": "negative/missing-limit-allowed.sh"
+    },
+    {
+      "id": "typo-refused",
+      "outcome": "Reject typo with the diagnostic unknown field \"spec.polcy\".",
+      "assertion": "A new server-side dry run with strict field validation must fail with that specific diagnostic.",
+      "negative": "negative/typo-allowed.sh"
+    }
+  ]
+}

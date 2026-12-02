@@ -1,0 +1,16 @@
+{
+  "requirements": [
+    {
+      "id": "read-only-root",
+      "outcome": "Set a read-only root and demonstrate the exact kernel refusal as root.",
+      "assertion": "Verify process UID and configured readOnlyRootFilesystem, require exit 1 with the expected touch error, and read the kernel's mount flags.",
+      "negative": "negative/writable-root.sh"
+    },
+    {
+      "id": "writable-volume",
+      "outcome": "Mount a writable emptyDir at /tmp and create /tmp/probe.",
+      "assertion": "Read the stored volume type and mount path, then require the learner's file and repeat a fresh write via exec.",
+      "negative": "negative/volume-in-wrong-place.sh"
+    }
+  ]
+}

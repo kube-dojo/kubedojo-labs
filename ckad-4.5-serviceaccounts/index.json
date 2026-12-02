@@ -1,8 +1,11 @@
 {
   "title": "CKAD 4.5: ServiceAccounts",
-  "description": "Create and assign ServiceAccounts to pods for API authentication and RBAC integration",
+  "description": "Trace ServiceAccount admission, a Pod-bound token and the RBAC decision on an in-cluster API request.",
   "difficulty": "Intermediate",
   "time": "25 minutes",
+  "backend": {
+    "imageid": "kubernetes-kubeadm-1node"
+  },
   "details": {
     "intro": {
       "text": "intro.md",
@@ -10,29 +13,41 @@
     },
     "steps": [
       {
-        "title": "Create and use ServiceAccounts",
+        "title": "Assign a ServiceAccount and inspect its admission projection",
         "text": "step1/text.md",
         "verify": "step1/verify.sh",
-        "solution": "step1/solution.sh"
+        "class": "change"
       },
       {
-        "title": "Assign ServiceAccounts to pods",
+        "title": "Inspect the projected files and Pod-bound token claims",
         "text": "step2/text.md",
-        "verify": "step2/verify.sh",
-        "solution": "step2/solution.sh"
+        "class": "observe"
       },
       {
-        "title": "Disable auto-mounted tokens",
+        "title": "Observe an authenticated API request refused by RBAC",
         "text": "step3/text.md",
-        "verify": "step3/verify.sh",
-        "solution": "step3/solution.sh"
+        "class": "observe"
+      },
+      {
+        "title": "Grant Pod reads and prove the same request succeeds",
+        "text": "step4/text.md",
+        "verify": "step4/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "Check the identity and permissions with impersonation",
+        "text": "step5/text.md",
+        "class": "observe"
+      },
+      {
+        "title": "Run a Pod with no automatically mounted credential",
+        "text": "step6/text.md",
+        "verify": "step6/verify.sh",
+        "class": "change"
       }
     ],
     "finish": {
       "text": "finish.md"
     }
-  },
-  "backend": {
-    "imageid": "kubernetes-kubeadm-1node"
   }
 }

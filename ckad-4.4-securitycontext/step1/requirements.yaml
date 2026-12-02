@@ -1,0 +1,16 @@
+{
+  "requirements": [
+    {
+      "id": "process-identity",
+      "outcome": "Run ids as UID 1000, primary GID 3000 and supplementary GID 2000.",
+      "assertion": "Exec id in Pod ids and check all three numeric identities.",
+      "negative": "negative/wrong-primary-group.sh"
+    },
+    {
+      "id": "volume-group",
+      "outcome": "Mount an emptyDir at /data and show that a new file inherits group 2000 from the setgid directory.",
+      "assertion": "Read the stored fsGroup and volume, then use stat inside ids to check both owners, groups and modes.",
+      "negative": "negative/supplemental-only.sh"
+    }
+  ]
+}

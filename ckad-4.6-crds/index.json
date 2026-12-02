@@ -1,8 +1,8 @@
 {
   "title": "CKAD 4.6: Custom Resource Definitions (CRDs)",
-  "description": "Create and manage Custom Resource Definitions and custom resources in Kubernetes",
+  "description": "Discover and extend the Kubernetes API, prove schema validation and patch behavior, and compare namespaced and cluster-scoped resources.",
   "difficulty": "Advanced",
-  "time": "30 minutes",
+  "time": "35 minutes",
   "details": {
     "intro": {
       "text": "intro.md",
@@ -10,22 +10,45 @@
     },
     "steps": [
       {
-        "title": "Create a Custom Resource Definition",
+        "title": "Observe a missing resource type",
         "text": "step1/text.md",
-        "verify": "step1/verify.sh",
+        "class": "observe",
         "solution": "step1/solution.sh"
       },
       {
-        "title": "Create and manage custom resources",
+        "title": "Install and discover the Website API",
         "text": "step2/text.md",
+        "class": "change",
         "verify": "step2/verify.sh",
         "solution": "step2/solution.sh"
       },
       {
-        "title": "Query and filter custom resources",
+        "title": "Create, default, and patch Websites",
         "text": "step3/text.md",
+        "class": "change",
         "verify": "step3/verify.sh",
         "solution": "step3/solution.sh"
+      },
+      {
+        "title": "Find five schema errors",
+        "text": "step4/text.md",
+        "class": "change",
+        "verify": "step4/verify.sh",
+        "solution": "step4/solution.sh"
+      },
+      {
+        "title": "Compare a cluster-scoped type",
+        "text": "step5/text.md",
+        "class": "change",
+        "verify": "step5/verify.sh",
+        "solution": "step5/solution.sh"
+      },
+      {
+        "title": "Delete the CRDs and verify the API is gone",
+        "text": "step6/text.md",
+        "class": "delete",
+        "verify": "step6/verify.sh",
+        "solution": "step6/solution.sh"
       }
     ],
     "finish": {

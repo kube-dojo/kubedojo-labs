@@ -1,0 +1,22 @@
+{
+  "requirements": [
+    {
+      "id": "remove-cache",
+      "outcome": "Delete the Cache CRD before installing BackupPolicy.",
+      "assertion": "A successful get with --ignore-not-found must return no Cache CRD.",
+      "negative": "negative/cache-kept.sh"
+    },
+    {
+      "id": "backup-scope-and-discovery",
+      "outcome": "Install the cluster-scoped BackupPolicy v1 API, with alias bp and category drill.",
+      "assertion": "The live CRD fields and Established condition match, fresh discovery finds it, and the category lists nightly.",
+      "negative": "negative/wrong-category.sh"
+    },
+    {
+      "id": "nightly-policy",
+      "outcome": "Store the nightly BackupPolicy without a namespace, with the module schedule and retention.",
+      "assertion": "A successful get through bp independently reads namespace, schedule and retention from nightly.",
+      "negative": "negative/wrong-retention.sh"
+    }
+  ]
+}

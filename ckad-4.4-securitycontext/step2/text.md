@@ -1,18 +1,32 @@
-# Configure Capabilities and Read-Only Filesystem
+# Prove the read-only root and writable volume
 
-## Task
+Create Pod `rofs` in `sc-lab` with `readOnlyRootFilesystem: true` and an `emptyDir` at `/tmp`. The BusyBox process runs as root. Predict which write the root mount will refuse.
 
-1. Create a pod named `cap-pod` in `security-lab` with image `busybox:1.36` and command `sleep 3600` that:
-   - Drops ALL capabilities
-   - Adds only `NET_BIND_SERVICE` capability
-   - Has `readOnlyRootFilesystem: true`
-   - Mounts an `emptyDir` at `/tmp` for writable temp space
-2. Verify the capabilities:
-   ```
-   kubectl get pod cap-pod -n security-lab -o jsonpath='{.spec.containers[0].securityContext.capabilities}'
-   ```
-3. Save the readOnlyRootFilesystem value to `$HOME/readonly-fs.txt`.
+```bash
+kd-sc -n sc-lab apply -f - <<'YAML'
+apiVersion: v1
+kind: Pod
+metadata:
+  name: rofs
+spec:
+  terminationGracePeriodSeconds: 5
+  containers:
+  - name: app
+    image: busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+    command: ['sleep', '3600']
+    securityContext:
+      readOnlyRootFilesystem: true
+    volumeMounts:
+    - name: tmp
+      mountPath: /tmp
+  volumes:
+  - name: tmp
+    emptyDir: {}
+YAML
+kd-sc -n sc-lab wait --for=condition=Ready pod/rofs --timeout=90s
+kd-sc-refused 'touch: /probe: Read-only file system' kd-sc -n sc-lab exec rofs -- timeout 20 touch /probe
+kd-sc -n sc-lab exec rofs -- timeout 20 sh -c 'touch /tmp/probe && echo "wrote /tmp/probe"'
+kd-sc -n sc-lab exec rofs -- timeout 20 awk '$2 == "/"' /proc/mounts
+```
 
-## Hint
-
-Capabilities go under `spec.containers[].securityContext.capabilities` with `drop` and `add` arrays. `readOnlyRootFilesystem` is also at the container level.
+The first write must fail with `touch: /probe: Read-only file system`, followed by `command terminated with exit code 1`. The second prints `wrote /tmp/probe`. The line for `/` in `/proc/mounts` has the `ro` mount option. Kind 1.37 uses an `overlay` root here. The hosted runtime may use another filesystem type. If Pod Security or another plugin refuses the root Pod, the write test cannot run.

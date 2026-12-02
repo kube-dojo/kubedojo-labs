@@ -1,0 +1,22 @@
+{
+  "requirements": [
+    {
+      "id": "website-api",
+      "outcome": "Install the namespaced, discoverable Website v1 API with alias ws.",
+      "assertion": "The live CRD's group, scope, names, served and storage version and Established condition match, and fresh discovery lists the resource.",
+      "negative": "negative/wrong-alias.sh"
+    },
+    {
+      "id": "website-schema",
+      "outcome": "Require a domain and define the 1–10 integer replicas field with a default of 1.",
+      "assertion": "JSONPath independently checks the required fields, types, bounds, and default on the CRD.",
+      "negative": "negative/no-default.sh"
+    },
+    {
+      "id": "website-columns",
+      "outcome": "Declare the Domain, Replicas and Age columns.",
+      "assertion": "The CRD exposes the three names, types and JSON paths in order.",
+      "negative": "negative/no-age-column.sh"
+    }
+  ]
+}

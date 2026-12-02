@@ -1,8 +1,8 @@
 {
-  "title": "CKAD 4.4: SecurityContexts",
-  "description": "Configure pod and container security settings \u2014 runAsUser, capabilities, readOnlyRootFilesystem",
+  "title": "CKAD 4.4 · SecurityContexts",
+  "description": "Prove process identity, filesystem permissions, capability sets, kubelet refusals and Pod Security Admission on a Kubernetes cluster.",
   "difficulty": "Intermediate",
-  "time": "30 minutes",
+  "time": "35 minutes",
   "details": {
     "intro": {
       "text": "intro.md",
@@ -10,22 +10,40 @@
     },
     "steps": [
       {
-        "title": "Set user and group security contexts",
+        "title": "Read process identity and the volume group",
         "text": "step1/text.md",
         "verify": "step1/verify.sh",
-        "solution": "step1/solution.sh"
+        "class": "change"
       },
       {
-        "title": "Configure capabilities and read-only filesystem",
+        "title": "Prove the read-only root and writable volume",
         "text": "step2/text.md",
         "verify": "step2/verify.sh",
-        "solution": "step2/solution.sh"
+        "class": "change"
       },
       {
-        "title": "Run a non-root container",
+        "title": "Compare effective and bounding capabilities",
         "text": "step3/text.md",
         "verify": "step3/verify.sh",
-        "solution": "step3/solution.sh"
+        "class": "change"
+      },
+      {
+        "title": "Read a kubelet refusal",
+        "text": "step4/text.md",
+        "verify": "step4/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "Replace the refused Pod with a numeric UID",
+        "text": "step5/text.md",
+        "verify": "step5/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "Enforce Restricted and prove the sandbox",
+        "text": "step6/text.md",
+        "verify": "step6/verify.sh",
+        "class": "change"
       }
     ],
     "finish": {
