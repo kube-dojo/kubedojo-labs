@@ -1,0 +1,16 @@
+{
+  "requirements": [
+    {
+      "id": "backend-from-frontend-only",
+      "outcome": "Apply allow-frontend-to-backend so the backend accepts HTTP from tier=frontend and from no other Pod, text.md Your task.",
+      "assertion": "frontend->backend succeeds (kd-expect succeeds), and database->backend fails (kd-expect fails); the successful request to the same backend is the control.",
+      "negative": "negative/backend-any-source.sh"
+    },
+    {
+      "id": "database-from-backend-only",
+      "outcome": "Apply allow-backend-to-database so the database accepts HTTP from tier=backend and from no other Pod, text.md Your task.",
+      "assertion": "backend->database succeeds (kd-expect succeeds), and frontend->database fails (kd-expect fails); the successful request to the same database is the control.",
+      "negative": "negative/database-any-pod.sh"
+    }
+  ]
+}

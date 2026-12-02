@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "service-by-name",
+      "outcome": "Create the ClusterIP Service web on port 80 for the web Pods and prove the client reaches it by name.",
+      "assertion": "Service web has type ClusterIP, selector app=web and port 80, and kubectl exec client -- timeout 10 wget http://web.cni-lab.svc.cluster.local/ exits 0 (the whole call bounded by timeout 20).",
+      "negative": "negative/wrong-target-port.sh"
+    }
+  ]
+}

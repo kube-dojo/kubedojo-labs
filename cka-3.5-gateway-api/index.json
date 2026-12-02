@@ -1,6 +1,6 @@
 {
-  "title": "Gateway API \u2014 Gateway, HTTPRoute & Traffic Splitting",
-  "description": "Install the Gateway API CRDs, configure Gateway and HTTPRoute resources, and implement traffic splitting for canary deployments.",
+  "title": "Gateway API — Install a Controller, Program a Gateway, Route, Split and Grant",
+  "description": "Read which Gateway API a cluster serves, install Envoy Gateway from its pinned release file, explain an Unknown GatewayClass and an AddressNotAssigned Gateway and fix the second, attach an HTTPRoute that a listener refuses until its namespace is admitted, prove path and header matches and a weighted split with live requests, and cross a namespace boundary with a ReferenceGrant.",
   "backend": {
     "imageid": "kubernetes-kubeadm-1node"
   },
@@ -11,19 +11,34 @@
     },
     "steps": [
       {
-        "title": "Install Gateway API and create a Gateway",
+        "title": "Read what the cluster has, then install a controller",
         "text": "step1/text.md",
-        "verify": "step1/verify.sh"
+        "verify": "step1/verify.sh",
+        "class": "change"
       },
       {
-        "title": "HTTPRoute for service routing",
+        "title": "Accept a GatewayClass and program a Gateway",
         "text": "step2/text.md",
-        "verify": "step2/verify.sh"
+        "verify": "step2/verify.sh",
+        "class": "change"
       },
       {
-        "title": "Traffic splitting",
+        "title": "Attach a route, then prove path and header matches",
         "text": "step3/text.md",
-        "verify": "step3/verify.sh"
+        "verify": "step3/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "Split traffic by weight",
+        "text": "step4/text.md",
+        "verify": "step4/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "Cross a namespace boundary with a ReferenceGrant",
+        "text": "step5/text.md",
+        "verify": "step5/verify.sh",
+        "class": "change"
       }
     ],
     "finish": {

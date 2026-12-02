@@ -1,26 +1,40 @@
 #!/bin/bash
-cat <<'EOF' | kubectl apply -f -
+set -euo pipefail
+kubectl apply -n team-a -f - <<'YAML'
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: canary-route
-  namespace: practice
+  name: shop
 spec:
   parentRefs:
-  - name: lab-gateway
+  - name: web-gw
+    namespace: infra
   hostnames:
-  - canary.example.com
+  - shop.example.com
   rules:
   - matches:
     - path:
         type: PathPrefix
-        value: /
+        value: /api
+      headers:
+      - name: X-Version
+        value: v2
     backendRefs:
-    - name: app-v1
+    - name: api-v2
       port: 80
-      weight: 80
-    - name: app-v2
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /api
+    backendRefs:
+    - name: api-v1
       port: 80
-      weight: 20
-EOF
-kubectl get httproute canary-route -n practice
+  - backendRefs:
+    - name: web
+      port: 80
+YAML
+kubectl label namespace team-a gateway-access=true --overwrite
+kd-route team-a shop Accepted True Accepted
+kd-http 'api-v1 [200]' shop.example.com /api/orders
+kd-http 'api-v2 [200]' shop.example.com /api/orders -H 'X-Version: v2'
+kd-http 'web [200]' shop.example.com /apiary

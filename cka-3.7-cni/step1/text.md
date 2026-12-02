@@ -1,48 +1,34 @@
-## CNI Plugin Inspection
+## Step 1: Identify the Installed CNI From the API and the Node
 
-The Container Network Interface (CNI) is a standard for configuring networking in Linux containers. Kubernetes uses CNI plugins to set up pod networking.
-
-### Task
-
-1. Identify which CNI plugin is installed on this cluster
-2. List the CNI binary files in `/opt/cni/bin/`
-3. Save the name of the active CNI plugin to `"$HOME"/cni-plugin.txt`
+Discover the plugin from both sides. The API view tells you which node agents should exist; the node view tells you what the container runtime loads when it creates a Pod sandbox.
 
 ```bash
-# Check CNI configuration directory
-ls /etc/cni/net.d/
-
-# Read the primary CNI config
-cat /etc/cni/net.d/*.conflist 2>/dev/null || cat /etc/cni/net.d/*.conf 2>/dev/null
-
-# List available CNI binaries
-ls /opt/cni/bin/
-
-# Check which CNI-related pods are running
-kubectl get pods -n kube-system | grep -E "calico|flannel|weave|cilium"
-
-# Check the node's pod CIDR
-kubectl get node -o jsonpath='{.items[0].spec.podCIDR}'
+kubectl get daemonsets -A
+sudo ls /etc/cni/net.d/ /opt/cni/bin/
 ```
 
-Save the CNI plugin name:
+Expected on the module's kind cluster: two DaemonSets in `kube-system`, `kindnet` and `kube-proxy` (here with `DESIRED` and `READY` of 1, because this environment has one node). `/etc/cni/net.d/` holds `10-kindnet.conflist`, and `/opt/cni/bin/` holds plugin binaries such as `host-local`, `loopback`, `ptp` and `portmap`.
+
+Your cluster may differ: look for a DaemonSet named after a network plugin beside `kube-proxy`, for example `calico-node`, `cilium`, `kube-flannel-ds` or `canal`. Some plugins run their agent outside `kube-system` (for example in `calico-system` or `kube-flannel`), which is why the command reads every namespace. If there is no `kube-proxy` DaemonSet at all, the plugin may replace kube-proxy; step 5 comes back to that.
+
+Now read the file the runtime actually loads. containerd and CRI-O load the configuration file whose name sorts first among the `.conf`, `.conflist` and `.json` files in `/etc/cni/net.d/`, and ignore the rest:
 
 ```bash
-# Determine the plugin name and save it
-echo "weave" > "$HOME"/cni-plugin.txt  # or calico, flannel, etc.
+CNI_CONF=$(sudo ls /etc/cni/net.d/ | grep -E '\.(conf|conflist|json)$' | LC_ALL=C sort | head -n 1) && [ -n "$CNI_CONF" ] && echo "$CNI_CONF"
+sudo cat "/etc/cni/net.d/$CNI_CONF"
 ```
 
-<details>
-<summary>Hint: Finding the CNI plugin</summary>
+Expected on kind: `10-kindnet.conflist`, then a configuration list with `"name": "kindnet"` and two plugins: `ptp`, whose `ipam` block of type `host-local` holds this node's Pod CIDR in `ranges`, and `portmap` with `"portMappings": true`. Whatever your plugin, the top-level `name` is the network name and each entry under `plugins` names a binary in `/opt/cni/bin/` by its `type`.
+
+The DaemonSet says the plugin's agent should run on every node; the file says what the runtime loads on this node. kindnet's agent writes its file after it learns the node's Pod CIDR. If the directory were empty on one node only, that node's agent would be the first suspect; if it were empty everywhere, the plugin was never installed.
+
+### Your task
+
+Record the name of the file the runtime loads in the ConfigMap `cni-facts`:
 
 ```bash
-# The CNI config file reveals the plugin
-cat /etc/cni/net.d/*.conflist | grep -i type | head -3
-
-# The kube-system namespace contains CNI pods
-kubectl get pods -n kube-system -o wide
-
-# kubelet config also references CNI
-ps aux | grep kubelet | grep cni
+kubectl -n cni-lab patch configmap cni-facts --type=merge -p "{\"data\":{\"cniConfig\":\"$CNI_CONF\"}}"
+kubectl -n cni-lab get configmap cni-facts -o jsonpath='{.data.cniConfig}{"\n"}'
 ```
-</details>
+
+Expected: `configmap/cni-facts patched`, then the file name. The check lists `/etc/cni/net.d/` on this node itself and compares.

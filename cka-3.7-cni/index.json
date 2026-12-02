@@ -1,6 +1,6 @@
 {
-  "title": "CNI \u2014 Plugin Inspection, Configuration & Troubleshooting",
-  "description": "Inspect the active CNI plugin, understand its configuration files, and troubleshoot common CNI issues that prevent pod networking.",
+  "title": "CNI — Identify the Plugin, Read the Address Plan & Prove Every Path",
+  "description": "Identify the installed CNI from the API and from the configuration the runtime loads, read the Pod and Service ranges from cluster state, prove Pod-to-Pod, Service and DNS traffic with exit-status checks, read the kube-proxy mode from its ConfigMap and from node state, and see what hostNetwork does to Pod IPs, ports and DNS.",
   "backend": {
     "imageid": "kubernetes-kubeadm-1node"
   },
@@ -11,19 +11,40 @@
     },
     "steps": [
       {
-        "title": "CNI plugin inspection",
+        "title": "Identify the installed CNI from the API and the node",
         "text": "step1/text.md",
-        "verify": "step1/verify.sh"
+        "verify": "step1/verify.sh",
+        "class": "change"
       },
       {
-        "title": "CNI configuration",
+        "title": "Read the Pod and Service ranges from cluster state",
         "text": "step2/text.md",
-        "verify": "step2/verify.sh"
+        "verify": "step2/verify.sh",
+        "class": "change"
       },
       {
-        "title": "CNI troubleshooting",
+        "title": "Prove Pod-to-Pod traffic by Pod IP",
         "text": "step3/text.md",
-        "verify": "step3/verify.sh"
+        "verify": "step3/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "Prove Service and DNS reachability",
+        "text": "step4/text.md",
+        "verify": "step4/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "Read the kube-proxy mode from its ConfigMap and from node state",
+        "text": "step5/text.md",
+        "verify": "step5/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "Host networking, port ownership and DNS policy",
+        "text": "step6/text.md",
+        "verify": "step6/verify.sh",
+        "class": "change"
       }
     ],
     "finish": {

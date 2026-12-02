@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "route-admitted-and-matching",
+      "outcome": "Admit team-a to the web-gw listener so route shop attaches, and prove its path and header matches with live requests, text.md Your task.",
+      "assertion": "Namespace team-a has label gateway-access=true; shop's first parent is infra/web-gw with Accepted=True and ResolvedRefs=True; one request each through the Gateway, with curl's exit status checked, returns 'api-v1 [200]' for /api/orders, 'api-v2 [200]' for /api/orders with X-Version: v2, and 'web [200]' for / and /apiary.",
+      "negative": "negative/namespace-not-admitted.sh"
+    }
+  ]
+}

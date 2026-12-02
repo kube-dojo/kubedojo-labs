@@ -1,28 +1,7 @@
 #!/bin/bash
-kubectl apply -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.2.1/standard-install.yaml
-# Wait for Gateway API CRDs to be established
-for crd in gatewayclasses.gateway.networking.k8s.io gateways.gateway.networking.k8s.io httproutes.gateway.networking.k8s.io; do
-  kubectl wait --for=condition=Established crd/$crd --timeout=60s 2>/dev/null || true
-done
-cat <<'EOF' | kubectl apply -f -
-apiVersion: gateway.networking.k8s.io/v1
-kind: GatewayClass
-metadata:
-  name: lab-gateway-class
-spec:
-  controllerName: example.com/gateway-controller
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: Gateway
-metadata:
-  name: lab-gateway
-  namespace: practice
-spec:
-  gatewayClassName: lab-gateway-class
-  listeners:
-  - name: http
-    protocol: HTTP
-    port: 80
-EOF
-kubectl get gatewayclass
-kubectl get gateway -n practice
+set -euo pipefail
+file="$HOME/envoy-gateway-v1.10.0-install.yaml"
+curl -fsSL --max-time 60 -o "$file" https://github.com/envoyproxy/gateway/releases/download/v1.10.0/install.yaml
+echo "f87f4d59b983aa760da52a2a0002c612028106fe69beefdf3d30cfb03905944e  $file" | sha256sum --check --strict
+kubectl apply --server-side -f "$file"
+kubectl -n envoy-gateway-system wait deployment/envoy-gateway --for=condition=Available --timeout=110s

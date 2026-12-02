@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "controller-running",
+      "outcome": "Install Envoy Gateway v1.10.0 from its checked release file so the Gateway API CRDs are served and the controller is running, text.md Your task.",
+      "assertion": "The gatewayclasses, gateways, httproutes and referencegrants CRDs report Established=True, and Deployment envoy-gateway in envoy-gateway-system runs envoyproxy/gateway:v1.10.0 with readyReplicas >= 1.",
+      "negative": "negative/controller-not-running.sh"
+    }
+  ]
+}

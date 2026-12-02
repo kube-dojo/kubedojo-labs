@@ -1,25 +1,15 @@
 #!/bin/bash
-cat <<'EOF' | kubectl apply -f -
+set -euo pipefail
+backend_ip=$(kubectl -n netpol-lab get pod backend -o jsonpath='{.status.podIP}')
+[ -n "$backend_ip" ]
+kubectl -n netpol-lab apply -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: db-egress-restrict
-  namespace: backend
+  name: deny-all-ingress
 spec:
-  podSelector:
-    matchLabels:
-      app: db
+  podSelector: {}
   policyTypes:
-  - Egress
-  egress:
-  - to:
-    - namespaceSelector:
-        matchLabels:
-          kubernetes.io/metadata.name: kube-system
-    ports:
-    - protocol: TCP
-      port: 53
-    - protocol: UDP
-      port: 53
+  - Ingress
 EOF
-kubectl describe networkpolicy db-egress-restrict -n backend
+kd-wait kd-expect fails frontend wget -q -O /dev/null -T 2 "http://$backend_ip/"

@@ -1,0 +1,22 @@
+{
+  "requirements": [
+    {
+      "id": "host-network-serves",
+      "outcome": "Run host-web-1 (nginx:1.30, hostNetwork, port 80) and prove the client fetches it on the node's own address.",
+      "assertion": "host-web-1 has hostNetwork true, is Ready, its Pod IP equals its node's InternalIP, and kubectl exec client -- timeout 10 wget http://<InternalIP>/ exits 0 (bounded by timeout 20).",
+      "negative": "negative/host-web-1-not-serving.sh"
+    },
+    {
+      "id": "port-conflict-pending",
+      "outcome": "Start host-web-2 with the same declared port and hostNetwork and see it stay Pending on the port.",
+      "assertion": "host-web-2 reads hostNetwork true, hostPort 80, phase Pending, PodScheduled False, and its scheduling message contains didn't have free ports.",
+      "negative": "negative/no-second-pod.sh"
+    },
+    {
+      "id": "hostnet-cluster-dns",
+      "outcome": "Run host-dns-clusterfirstwithhostnet with dnsPolicy ClusterFirstWithHostNet and prove it uses cluster DNS.",
+      "assertion": "The Pod has hostNetwork true, dnsPolicy ClusterFirstWithHostNet and is Ready; its resolv.conf's only nameserver is kube-dns's ClusterIP; its nslookup of kubernetes.default.svc.cluster.local shows the Name line followed by the kubernetes Service's ClusterIP.",
+      "negative": "negative/cluster-first-only.sh"
+    }
+  ]
+}

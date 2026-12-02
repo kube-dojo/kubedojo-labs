@@ -1,0 +1,16 @@
+{
+  "requirements": [
+    {
+      "id": "node-pod-ranges",
+      "outcome": "Record this node's Pod ranges, or none, in cni-facts as nodePodCIDRs.",
+      "assertion": "nodePodCIDRs is set and equals the node object's spec.podCIDRs joined by spaces, or none when the node has no allocation.",
+      "negative": "negative/cluster-range-as-node.sh"
+    },
+    {
+      "id": "service-ranges",
+      "outcome": "Record the cluster's Service ranges in cni-facts as serviceCIDRs.",
+      "assertion": "serviceCIDRs is set and equals the kube-apiserver Pod's --service-cluster-ip-range value with commas replaced by spaces.",
+      "negative": "negative/assumed-default.sh"
+    }
+  ]
+}

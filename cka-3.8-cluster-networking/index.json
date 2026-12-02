@@ -1,6 +1,6 @@
 {
-  "title": "Cluster Networking \u2014 Pod-to-Pod, Pod-to-Service & iptables Rules",
-  "description": "Understand the Kubernetes networking model by tracing pod-to-pod communication, pod-to-service traffic via kube-proxy, and examining iptables rules.",
+  "title": "Cluster Networking Data Path — DNS, EndpointSlices, Service Translation, Capture, Conntrack & Policy",
+  "description": "Trace one request from a client Pod through DNS, Service selection, the node's Service translation, a packet capture and conntrack, then break the path with a NetworkPolicy and prove the break and the restore with traffic.",
   "backend": {
     "imageid": "kubernetes-kubeadm-1node"
   },
@@ -11,19 +11,46 @@
     },
     "steps": [
       {
-        "title": "Pod-to-pod communication",
+        "title": "Test DNS before transport",
         "text": "step1/text.md",
-        "verify": "step1/verify.sh"
+        "class": "observe"
       },
       {
-        "title": "Pod-to-service communication",
+        "title": "Verify Service selection through EndpointSlices",
         "text": "step2/text.md",
-        "verify": "step2/verify.sh"
+        "class": "observe"
       },
       {
-        "title": "iptables rules and kube-proxy",
+        "title": "Compare Service access with direct endpoint access",
         "text": "step3/text.md",
-        "verify": "step3/verify.sh"
+        "class": "observe"
+      },
+      {
+        "title": "Read the node's Service translation",
+        "text": "step4/text.md",
+        "class": "observe"
+      },
+      {
+        "title": "Observe a packet capture",
+        "text": "step5/text.md",
+        "class": "observe"
+      },
+      {
+        "title": "Inspect conntrack for the Service flow",
+        "text": "step6/text.md",
+        "class": "observe"
+      },
+      {
+        "title": "Introduce a NetworkPolicy failure",
+        "text": "step7/text.md",
+        "verify": "step7/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "Restore connectivity and verify the restore",
+        "text": "step8/text.md",
+        "verify": "step8/verify.sh",
+        "class": "change"
       }
     ],
     "finish": {
