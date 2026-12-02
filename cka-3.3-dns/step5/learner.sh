@@ -17,8 +17,16 @@ kubectl -n kube-system create configmap coredns --from-file=Corefile="$HOME/Core
   kubectl -n kube-system replace -f -
 
 # expect-exit: 0
+# expect-output: ^pod/coredns-\S+ annotated$
 # expect-output: ^PASS after \d+s: [1-9]\d* of \d+ CoreDNS replicas answer legacy-api\.internal with '10\.0\.5\.100'$
-kd-coredns first legacy-api.internal 10.0.5.100 110
+for attempt in 1 2; do
+  kubectl -n kube-system annotate pods -l k8s-app=kube-dns --overwrite corefile-changed-at="$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)"
+  kd-coredns first legacy-api.internal 10.0.5.100 60 && break
+done
+
+# expect-exit: 0
+# expect-output: \A(pod/coredns-\S+ annotated\n)+\Z
+kubectl -n kube-system annotate pods -l k8s-app=kube-dns --overwrite corefile-changed-at="$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)"
 
 # expect-exit: 0
 # expect-output: ^PASS after \d+s: (\d+) of \1 CoreDNS replicas answer legacy-api\.internal with '10\.0\.5\.100'$
