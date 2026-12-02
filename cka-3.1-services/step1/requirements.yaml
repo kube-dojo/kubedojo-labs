@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "web-service",
+      "outcome": "Service web in services-lab is a ClusterIP selecting app=web on port 80 with targetPort set to the container port name http, so its EndpointSlices list both ready web Pods on port 80.",
+      "assertion": "spec = 'ClusterIP|{\"app\":\"web\"}|80|http', EndpointSlice ports = 80, and the ready endpoint addresses equal the ready web Pod IPs (endpoints_match web).",
+      "negative": "negative/numeric-target-port.sh"
+    }
+  ]
+}

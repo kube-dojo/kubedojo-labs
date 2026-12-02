@@ -1,32 +1,32 @@
-## Service Discovery Patterns
+## Step 2: Short, Qualified and Full Names, and Shadowing
 
-Kubernetes DNS provides several ways to discover services. You can use short names within the same namespace, or FQDNs for cross-namespace access.
-
-### Task
-
-1. From a pod in the `frontend` namespace, resolve the `api` service in the `backend` namespace using the FQDN
-2. Save the DNS resolution results to `"$HOME"/dns-results.txt`
-3. Create a service named `cross-ns-test` in the `frontend` namespace of type ExternalName pointing to `api.backend.svc.cluster.local`
+Two namespaces each contain a Service named `web`. Read both ClusterIPs first:
 
 ```bash
-# Test cross-namespace DNS resolution
-kubectl run dns-test --image=busybox:1.36 --rm -it --restart=Never -n frontend -- nslookup api.backend.svc.cluster.local
-
-# Save results
-kubectl run dns-test2 --image=busybox:1.36 --rm -it --restart=Never -n frontend -- nslookup api.backend.svc.cluster.local > "$HOME"/dns-results.txt 2>&1
+WEB_IP=$(kubectl -n dns-lab get service web -o jsonpath='{.spec.clusterIP}') && echo "dns-lab web: $WEB_IP"
+OTHER_IP=$(kubectl -n dns-other get service web -o jsonpath='{.spec.clusterIP}') && echo "dns-other web: $OTHER_IP"
 ```
 
-Then create the ExternalName service for cross-namespace shortcut:
+### Your task
+
+Resolve the `dns-lab` Service from the `client` Pod in three forms, then try a bare single-label query:
 
 ```bash
-kubectl create service externalname cross-ns-test --external-name=api.backend.svc.cluster.local -n frontend
+kubectl -n dns-lab exec client -- dig +short +search web
+kubectl -n dns-lab exec client -- dig +short +search web.dns-lab
+kubectl -n dns-lab exec client -- dig +short web.dns-lab.svc.cluster.local
+kubectl -n dns-lab exec client -- dig +short web
+kubectl -n dns-lab exec client -- curl -sS --max-time 3 http://web.dns-lab/hostname
 ```
 
-<details>
-<summary>Hint: DNS naming patterns</summary>
+Expected: the three lookups that use the search list or the full name each print the `dns-lab` ClusterIP. `web` matched the first search domain; `web.dns-lab` has one dot, fewer than `ndots:5`, so it was expanded through the search list until `web.dns-lab.svc.cluster.local` matched; the full name needed no expansion. `dig +short web` without `+search` prints nothing: `dig` asked for the single-label name `web.`, which nothing in the cluster answers. The `curl` line prints the name of one `web` Pod (`web-` and two generated suffixes): an application-style resolver reached the Service by its namespace-qualified name.
 
-- Same namespace: `<service-name>` (e.g., `web`)
-- Cross namespace: `<service-name>.<namespace>` (e.g., `api.backend`)
-- FQDN: `<service-name>.<namespace>.svc.cluster.local`
-- Pod DNS: `<pod-ip-dashed>.<namespace>.pod.cluster.local`
-</details>
+Now see same-name shadowing. From the client in `dns-lab`, compare what `web` and `web.dns-other` reach:
+
+```bash
+test "$(kubectl -n dns-lab exec client -- dig +short +search web)" = "$WEB_IP" && echo 'web resolves to the dns-lab Service'
+test "$(kubectl -n dns-lab exec client -- dig +short +search web.dns-other)" = "$OTHER_IP" && echo 'web.dns-other resolves to the dns-other Service'
+kubectl -n dns-lab exec client -- dig +short web.dns-other.svc.cluster.local
+```
+
+Expected: both `test` lines print their message, and the last lookup prints the `dns-other` ClusterIP. Same name, two Services: only the namespace in the name, or the caller's own namespace first in its search list, decides which one a client reaches. Keep this terminal; Step 4 uses `$WEB_IP` and `$OTHER_IP` again. If you lose them, run the first two lines of this step again.

@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "alias-target",
+      "outcome": "Service web-alias is an ExternalName whose externalName is web.services-lab.svc.cluster.local.",
+      "assertion": "spec = 'ExternalName|web.services-lab.svc.cluster.local'.",
+      "negative": "negative/wrong-target.sh"
+    }
+  ]
+}

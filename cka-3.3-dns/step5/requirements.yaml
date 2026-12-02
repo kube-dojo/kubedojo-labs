@@ -1,0 +1,16 @@
+{
+  "requirements": [
+    {
+      "id": "every-replica-entry",
+      "outcome": "Every CoreDNS replica serves the hosts entry legacy-api.internal -> 10.0.5.100, proven per replica rather than through the kube-dns Service.",
+      "assertion": "For each Ready, non-terminating CoreDNS Pod, dig @<Pod IP> legacy-api.internal returns exactly 10.0.5.100, and the number of those Pods equals the coredns Deployment's spec.replicas.",
+      "negative": "negative/one-replica-stale.sh"
+    },
+    {
+      "id": "service-names",
+      "outcome": "Service names still resolve on every replica after the change, because the hosts block keeps fallthrough.",
+      "assertion": "For each Ready, non-terminating CoreDNS Pod, dig @<Pod IP> web.dns-lab.svc.cluster.local returns exactly the dns-lab web ClusterIP.",
+      "negative": "negative/no-fallthrough.sh"
+    }
+  ]
+}

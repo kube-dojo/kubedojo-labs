@@ -1,20 +1,6 @@
 #!/bin/bash
-cat <<'EOF' | kubectl apply -f -
-apiVersion: v1
-kind: Service
-metadata:
-  name: frontend-nodeport
-  namespace: practice
-spec:
-  type: NodePort
-  selector:
-    app: web
-    tier: frontend
-  ports:
-  - port: 80
-    targetPort: 80
-    nodePort: 30080
-EOF
-sleep 2
-NODE_IP=$(kubectl get node -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
-curl -s http://$NODE_IP:30080 | head -5
+set -euo pipefail
+kubectl -n services-lab get service web-broken >/dev/null 2>&1 ||
+  kubectl -n services-lab create service clusterip web-broken --tcp=80:80
+kubectl -n services-lab set selector service web-broken app=web
+kd-wait-ready web-broken 2

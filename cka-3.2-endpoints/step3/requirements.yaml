@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "selector-fixed",
+      "outcome": "Fix Service broken in place so it selects app=web and lists the three ready web Pods.",
+      "assertion": "selector = '{\"app\":\"web\"}' and the ready endpoint addresses equal the ready web Pod IPs (endpoints_match broken).",
+      "negative": "negative/not-fixed.sh"
+    }
+  ]
+}

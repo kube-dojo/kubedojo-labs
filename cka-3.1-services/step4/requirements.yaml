@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "headless-service",
+      "outcome": "Service web-headless is headless (clusterIP None), selects app=web on port 80 with targetPort http, and has both ready web Pods as endpoints.",
+      "assertion": "spec = 'None|{\"app\":\"web\"}|80|http' and the ready endpoint addresses equal the ready web Pod IPs (endpoints_match web-headless).",
+      "negative": "negative/has-cluster-ip.sh"
+    }
+  ]
+}

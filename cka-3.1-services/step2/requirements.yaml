@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "selector-repaired",
+      "outcome": "Repair web-broken in place so it selects app=web and has both ready web Pods as endpoints.",
+      "assertion": "selector = '{\"app\":\"web\"}' and the ready endpoint addresses equal the ready web Pod IPs (endpoints_match web-broken).",
+      "negative": "negative/selector-not-repaired.sh"
+    }
+  ]
+}

@@ -1,54 +1,29 @@
-## Headless Services
+## Step 3: Diagnose an Empty Slice
 
-A headless service (with `clusterIP: None`) does not allocate a cluster IP. Instead, DNS returns the individual pod IPs directly. This is essential for StatefulSets where clients need to reach specific pods.
-
-### Task
-
-1. Create a StatefulSet named `db` with **3** replicas using image `nginx:1.25` in the `practice` namespace
-2. Create a headless service named `db-headless` that selects pods with label `app=db` and has `clusterIP: None`
-3. Verify DNS resolution returns individual pod IPs
+`kubectl create service clusterip` writes a selector `app=<service name>`, which matches nothing here. Use it to produce the classic empty Service, then diagnose it:
 
 ```bash
-# After creating the StatefulSet and headless service, test DNS
-kubectl run dns-test --image=busybox:1.36 --rm -it --restart=Never -n practice -- nslookup db-headless.practice.svc.cluster.local
+kubectl -n endpoints-lab create service clusterip broken --tcp=80:80
+kd-wait IPv4 kubectl -n endpoints-lab get endpointslices -l kubernetes.io/service-name=broken -o jsonpath='{.items[*].addressType}'
+kd-wait '' kubectl -n endpoints-lab get endpointslices -l kubernetes.io/service-name=broken \
+  -o jsonpath='{.items[*].endpoints[*].addresses[*]}'
+kubectl -n endpoints-lab get endpointslices -l kubernetes.io/service-name=broken
+kubectl -n endpoints-lab get svc broken -o jsonpath='{.spec.selector}{"\n"}'
+kubectl -n endpoints-lab get pods -l app=broken
+kubectl -n endpoints-lab get pods --show-labels
 ```
 
-<details>
-<summary>Hint: Headless service with StatefulSet</summary>
+Expected: `service/broken created`, `PASS: IPv4` once the controller has written the Service's one slice, and `PASS: ` (an empty expected output, reached only when the command succeeds): the slice exists and holds no addresses. The table shows `broken-<suffix>` with `ADDRESSTYPE` `IPv4`, `PORTS` `<unset>` and `ENDPOINTS` `<unset>`. The selector is `{"app":"broken"}`, `get pods -l app=broken` prints `No resources found in endpoints-lab namespace.`, and the label listing shows the `web` Pods labelled `app=web` (plus `pod-template-hash`) and `client` with no labels. The selector and the labels disagree: that is the whole diagnosis.
 
-```yaml
-apiVersion: v1
-kind: Service
-metadata:
-  name: db-headless
-  namespace: practice
-spec:
-  clusterIP: None
-  selector:
-    app: db
-  ports:
-  - port: 80
----
-apiVersion: apps/v1
-kind: StatefulSet
-metadata:
-  name: db
-  namespace: practice
-spec:
-  serviceName: db-headless
-  replicas: 3
-  selector:
-    matchLabels:
-      app: db
-  template:
-    metadata:
-      labels:
-        app: db
-    spec:
-      containers:
-      - name: nginx
-        image: nginx:1.25
-        ports:
-        - containerPort: 80
+### Your task
+
+Fix the selector of `broken` in place so that it selects the `web` Pods, and prove it:
+
+```bash
+kubectl -n endpoints-lab set selector service broken app=web
+kd-wait 'true true true' kubectl -n endpoints-lab get endpointslices -l kubernetes.io/service-name=broken \
+  -o jsonpath='{.items[*].endpoints[*].conditions.ready}'
+kubectl -n endpoints-lab get endpointslices -l kubernetes.io/service-name=broken
 ```
-</details>
+
+Expected: `service/broken selector updated`, `PASS: true true true`, and a slice with `PORTS` `80` and three Pod IPs. Nothing about the Pods changed; the Service simply started selecting them. Recreating it with `kubectl expose deployment web` would also work, because `expose` copies the Deployment's selector.

@@ -1,32 +1,26 @@
-## DNS Debugging
+## Step 3: Headless, SRV, Pod and ExternalName Records
 
-When DNS resolution fails, you need systematic debugging tools. The `dnsutils` image provides `dig` and `nslookup`, and you can check CoreDNS logs for errors.
+The setup created two more Services in `dns-lab`: the headless `web-headless` (`clusterIP: None`, same selector and named port `http` as `web`) and the ExternalName `api-alias`, an alias for `kubernetes.default.svc.cluster.local`. You created both kinds yourself in the Services and EndpointSlices labs; here you read the records DNS publishes for them.
 
-### Task
-
-1. Deploy a DNS debugging pod named `dnsutils` in the `frontend` namespace using image `registry.k8s.io/e2e-test-images/agnhost:2.39` with command `sleep 3600`
-2. From the pod, run `nslookup kubernetes.default` and save the output to `"$HOME"/dns-debug.txt`
-3. Check CoreDNS logs for any errors and save the last 20 lines to `"$HOME"/coredns-logs.txt`
+### Your task
 
 ```bash
-# Deploy debug pod
-kubectl run dnsutils --image=registry.k8s.io/e2e-test-images/agnhost:2.39 -n frontend -- sleep 3600
-kubectl wait --for=condition=Ready pod/dnsutils -n frontend --timeout=60s
-
-# Run DNS lookup from inside the pod
-kubectl exec dnsutils -n frontend -- nslookup kubernetes.default > "$HOME"/dns-debug.txt
-
-# Get CoreDNS logs
-COREDNS_POD=$(kubectl get pods -n kube-system -l k8s-app=kube-dns -o jsonpath='{.items[0].metadata.name}')
-kubectl logs $COREDNS_POD -n kube-system --tail=20 > "$HOME"/coredns-logs.txt
+kubectl -n dns-lab get service web-headless api-alias
+kubectl -n dns-lab get endpointslices -l kubernetes.io/service-name=web-headless
+kubectl -n dns-lab exec client -- dig +short web-headless.dns-lab.svc.cluster.local
+kubectl -n dns-lab exec client -- dig +short SRV _http._tcp.web.dns-lab.svc.cluster.local
+kubectl -n dns-lab exec client -- dig +short SRV _http._tcp.web-headless.dns-lab.svc.cluster.local
+kubectl -n dns-lab exec client -- dig +short api-alias.dns-lab.svc.cluster.local
+CLIENT_IP=$(kubectl -n dns-lab get pod client -o jsonpath='{.status.podIP}') && echo "client Pod IP: $CLIENT_IP"
+test "$(kubectl -n dns-lab exec client -- dig +short "${CLIENT_IP//./-}.dns-lab.pod.cluster.local")" = "$CLIENT_IP" && echo 'the Pod record returns the client IP'
+kubectl -n dns-lab exec client -- dig +short 10-0-0-99.dns-lab.pod.cluster.local
 ```
 
-<details>
-<summary>Hint: Common DNS debugging steps</summary>
+Expected:
 
-1. Check if CoreDNS pods are running: `kubectl get pods -n kube-system -l k8s-app=kube-dns`
-2. Check CoreDNS service: `kubectl get svc kube-dns -n kube-system`
-3. Verify pod DNS config: `kubectl exec <pod> -- cat /etc/resolv.conf`
-4. Test resolution: `kubectl exec <pod> -- nslookup kubernetes.default`
-5. Check logs: `kubectl logs -n kube-system -l k8s-app=kube-dns`
-</details>
+- `web-headless` with `CLUSTER-IP` `None`, and `api-alias` of type `ExternalName` with `EXTERNAL-IP` `kubernetes.default.svc.cluster.local`.
+- The headless EndpointSlice lists port `8080` and the two `web` Pod IPs, and the headless lookup prints those two IPs (in either order, because `loadbalance` shuffles answers) instead of a ClusterIP.
+- The ClusterIP SRV query prints one line, `0 100 80 web.dns-lab.svc.cluster.local.`: priority, weight, the Service port and the Service name.
+- The headless SRV query prints two lines of the form `0 50 8080 10-244-0-N.web-headless.dns-lab.svc.cluster.local.`: the weight is shared between the two endpoints, the port is the endpoint's target port, and the target is each Pod IP with dashes.
+- The ExternalName lookup prints the CNAME target `kubernetes.default.svc.cluster.local.` and then `10.96.0.1`, the `kubernetes` Service ClusterIP that CoreDNS resolved for you.
+- `the Pod record returns the client IP`, and `10-0-0-99.dns-lab.pod.cluster.local` prints `10.0.0.99` even though no Pod has that address: that is what `pods insecure` means.

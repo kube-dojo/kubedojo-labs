@@ -1,6 +1,6 @@
 {
-  "title": "Services \u2014 ClusterIP, NodePort, LoadBalancer & ExternalName",
-  "description": "Master all Kubernetes service types: ClusterIP for internal traffic, NodePort for external access, LoadBalancer for cloud integration, and ExternalName for external DNS mapping.",
+  "title": "Services — ClusterIP, NodePort, Headless, ExternalName, Traffic Policy & LoadBalancer",
+  "description": "Expose one nginx workload through every Service type, map a named targetPort, break and repair a selector from the EndpointSlice evidence, and see what traffic policy and a missing load-balancer controller do.",
   "backend": {
     "imageid": "kubernetes-kubeadm-1node"
   },
@@ -11,24 +11,46 @@
     },
     "steps": [
       {
-        "title": "ClusterIP services",
+        "title": "A ClusterIP with a named targetPort",
         "text": "step1/text.md",
-        "verify": "step1/verify.sh"
+        "verify": "step1/verify.sh",
+        "class": "change"
       },
       {
-        "title": "NodePort services",
+        "title": "Break a selector, then repair it",
         "text": "step2/text.md",
-        "verify": "step2/verify.sh"
+        "verify": "step2/verify.sh",
+        "class": "change"
       },
       {
-        "title": "LoadBalancer services",
+        "title": "NodePort, automatic and fixed",
         "text": "step3/text.md",
-        "verify": "step3/verify.sh"
+        "verify": "step3/verify.sh",
+        "class": "change"
       },
       {
-        "title": "ExternalName services",
+        "title": "A headless Service and DNS",
         "text": "step4/text.md",
-        "verify": "step4/verify.sh"
+        "verify": "step4/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "ExternalName as a DNS alias",
+        "text": "step5/text.md",
+        "verify": "step5/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "internalTrafficPolicy Local, then restore it",
+        "text": "step6/text.md",
+        "verify": "step6/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "A LoadBalancer without a load-balancer controller",
+        "text": "step7/text.md",
+        "verify": "step7/verify.sh",
+        "class": "change"
       }
     ],
     "finish": {

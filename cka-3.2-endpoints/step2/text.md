@@ -1,46 +1,42 @@
-## Manual Endpoints for External Services
+## Step 2: Readiness, publishNotReadyAddresses and the Restore
 
-Sometimes you need a Kubernetes service to point to an IP address outside the cluster. You can achieve this by creating a service without a selector and manually defining an Endpoints object.
-
-### Task
-
-Create a service named `external-database` in the `practice` namespace that points to an external IP `10.0.0.100` on port `5432` (simulating an external PostgreSQL database):
-
-1. Create a service **without** a selector, exposing port **5432**
-2. Create a matching Endpoints object with the same name pointing to `10.0.0.100:5432`
-3. Verify the endpoint is correctly associated
+Take one Pod out of service by failing its readiness probe. Before you run it, predict which of the three conditions change for that Pod and whether its address stays in the slice.
 
 ```bash
-# After creating both resources, verify the endpoint
-kubectl get endpoints external-database -n practice
-kubectl describe svc external-database -n practice
+POD=$(kubectl -n endpoints-lab get pods -l app=web -o jsonpath='{.items[0].metadata.name}') && [ -n "$POD" ] && echo "$POD"
+READY="{.items[*].endpoints[?(@.targetRef.name==\"$POD\")].conditions.ready}"
+SERVING="{.items[*].endpoints[?(@.targetRef.name==\"$POD\")].conditions.serving}"
+kubectl -n endpoints-lab exec "$POD" -- touch /tmp/drain
+kd-wait false kubectl -n endpoints-lab get endpointslices -l kubernetes.io/service-name=web -o jsonpath="$READY"
+kubectl -n endpoints-lab get pod "$POD"
+kubectl -n endpoints-lab get endpointslices -l kubernetes.io/service-name=web \
+  -o jsonpath='{range .items[*].endpoints[*]}{.targetRef.name} ready={.conditions.ready} serving={.conditions.serving} terminating={.conditions.terminating}{"\n"}{end}'
+kd-wait 2 kd-count kubectl -n endpoints-lab get endpoints web -o jsonpath='{.subsets[*].addresses[*].ip}'
+kubectl -n endpoints-lab get endpoints web
 ```
 
-<details>
-<summary>Hint: Manual Endpoints YAML</summary>
+Expected: the name of one `web-...` Pod, then `PASS: false`. `get pod` shows `READY` `0/1` with `STATUS` `Running` and no restarts: a readiness failure never restarts a container. The drained Pod's line reads `ready=false serving=false terminating=false` and the other two still read `ready=true serving=true terminating=false`, so the address is still in the slice, only excluded from routing. `PASS: 2` follows once the Endpoints controller has moved the Pod to the legacy object's not-ready list, and `get endpoints` lists only two addresses, because its `ENDPOINTS` column shows ready addresses only.
 
-```yaml
-apiVersion: v1
-kind: Service
-metadata:
-  name: external-database
-  namespace: practice
-spec:
-  ports:
-  - port: 5432
-    targetPort: 5432
----
-apiVersion: v1
-kind: Endpoints
-metadata:
-  name: external-database
-  namespace: practice
-subsets:
-  - addresses:
-    - ip: 10.0.0.100
-    ports:
-    - port: 5432
+Now see what `publishNotReadyAddresses` does:
+
+```bash
+kubectl -n endpoints-lab patch service web --type=merge -p '{"spec":{"publishNotReadyAddresses":true}}'
+kd-wait true kubectl -n endpoints-lab get endpointslices -l kubernetes.io/service-name=web -o jsonpath="$READY"
+kubectl -n endpoints-lab get endpointslices -l kubernetes.io/service-name=web -o jsonpath="$SERVING{\"\n\"}"
 ```
 
-The key is that the Endpoints object name must match the Service name exactly.
-</details>
+Expected: `service/web patched`, `PASS: true`, then `false`. The controller now marks the drained endpoint `ready` although `serving` still reports the failing probe, so kube-proxy would send it traffic. That is why the field belongs on peer-discovery Services, such as a StatefulSet's headless Service, and not on a client-facing one.
+
+### Your task
+
+Undo both changes and prove that all three endpoints are ready again:
+
+```bash
+kubectl -n endpoints-lab patch service web --type=merge -p '{"spec":{"publishNotReadyAddresses":false}}'
+kd-wait false kubectl -n endpoints-lab get endpointslices -l kubernetes.io/service-name=web -o jsonpath="$READY"
+kubectl -n endpoints-lab exec "$POD" -- rm /tmp/drain
+kd-wait 'true true true' kubectl -n endpoints-lab get endpointslices -l kubernetes.io/service-name=web \
+  -o jsonpath='{.items[*].endpoints[*].conditions.ready}'
+```
+
+Expected: `service/web patched`, `PASS: false` (the drained Pod is excluded again), then `PASS: true true true`. Keep this terminal: later steps use `$POD`. If you lose it, run the first line of this step again.

@@ -1,24 +1,13 @@
 #!/bin/bash
-cat <<'EOF' | kubectl apply -f -
-apiVersion: v1
-kind: Service
-metadata:
-  name: external-database
-  namespace: practice
-spec:
-  ports:
-  - port: 5432
-    targetPort: 5432
----
-apiVersion: v1
-kind: Endpoints
-metadata:
-  name: external-database
-  namespace: practice
-subsets:
-  - addresses:
-    - ip: 10.0.0.100
-    ports:
-    - port: 5432
-EOF
-kubectl get endpoints external-database -n practice
+set -euo pipefail
+pod=$(kubectl -n endpoints-lab get pods -l app=web -o jsonpath='{.items[0].metadata.name}')
+[ -n "$pod" ]
+ready="{.items[*].endpoints[?(@.targetRef.name==\"$pod\")].conditions.ready}"
+kubectl -n endpoints-lab exec "$pod" -- touch /tmp/drain
+kd-wait false kubectl -n endpoints-lab get endpointslices -l kubernetes.io/service-name=web -o jsonpath="$ready"
+kubectl -n endpoints-lab patch service web --type=merge -p '{"spec":{"publishNotReadyAddresses":true}}'
+kd-wait true kubectl -n endpoints-lab get endpointslices -l kubernetes.io/service-name=web -o jsonpath="$ready"
+kubectl -n endpoints-lab patch service web --type=merge -p '{"spec":{"publishNotReadyAddresses":false}}'
+kubectl -n endpoints-lab exec "$pod" -- rm /tmp/drain
+kd-wait 'true true true' kubectl -n endpoints-lab get endpointslices -l kubernetes.io/service-name=web \
+  -o jsonpath='{.items[*].endpoints[*].conditions.ready}'

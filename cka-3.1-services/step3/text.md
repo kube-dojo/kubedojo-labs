@@ -1,40 +1,27 @@
-## LoadBalancer Services
+## Step 3: NodePort, Automatic and Fixed
 
-LoadBalancer services provision an external load balancer (typically in cloud environments). On bare-metal clusters, the external IP stays in `<pending>` state unless a LoadBalancer implementation like MetalLB is installed.
-
-### Task
-
-1. Create a LoadBalancer service named `web-lb` in the `practice` namespace that selects pods with label `app=web,tier=frontend` on port **80**
-2. Observe the `<pending>` external IP (expected without a cloud provider)
-3. Convert the service to a NodePort type by editing it
+Expose the Deployment as a NodePort and read the port Kubernetes chose:
 
 ```bash
-# After creating the LoadBalancer service, check its status
-kubectl get svc web-lb -n practice
-# Notice EXTERNAL-IP is <pending>
+kubectl -n services-lab expose deployment web --type=NodePort --name=web-np --port=80 --target-port=http
+kubectl -n services-lab get svc web-np
 ```
 
-Edit the service to change its type from `LoadBalancer` to `NodePort`:
+Expected: `service/web-np exposed`, and `PORT(S)` reads `80:<node port>/TCP`. The default node-port range is `30000-32767`. Since Kubernetes 1.29 automatic assignment starts in the upper, dynamic band, `30086-32767` for the default range, and leaves the static band `30000-30085` for ports you choose yourself.
+
+### Your task
+
+Move `web-np` to the fixed node port **30080** without recreating it, then reach it through the node's address:
 
 ```bash
-kubectl edit svc web-lb -n practice
-# Change spec.type from LoadBalancer to NodePort
+kubectl -n services-lab patch svc web-np --type=json -p '[{"op":"replace","path":"/spec/ports/0/nodePort","value":30080}]'
+kubectl -n services-lab get svc web-np
+NODE_IP=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
+echo "node address: $NODE_IP"
+kd-title "http://$NODE_IP:30080"
+kubectl -n services-lab get svc web-np -o jsonpath='ext={.spec.externalTrafficPolicy} int={.spec.internalTrafficPolicy}{"\n"}'
 ```
 
-Verify the service type changed:
+Expected: `service/web-np patched`; `PORT(S)` now reads `80:30080/TCP`; the node's InternalIP; the nginx title fetched through `<node IP>:30080`; and `ext=Cluster int=Cluster`, the default policies.
 
-```bash
-kubectl get svc web-lb -n practice
-```
-
-<details>
-<summary>Hint: LoadBalancer to NodePort</summary>
-
-```bash
-# Create as LoadBalancer first
-kubectl expose pod web-frontend -n practice --name=web-lb --port=80 --type=LoadBalancer
-
-# Then patch to NodePort
-kubectl patch svc web-lb -n practice -p '{"spec":{"type":"NodePort"}}'
-```
-</details>
+`kubectl expose` has no node-port flag, so a fixed port is set in YAML or patched in, as here. With `externalTrafficPolicy: Cluster` any node accepts the node-port traffic and forwards it to a ready Pod, even on another node; with `Local`, a node without a local ready endpoint would not forward it.

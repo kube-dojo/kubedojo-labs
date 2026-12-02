@@ -1,0 +1,16 @@
+{
+  "requirements": [
+    {
+      "id": "selectorless-service",
+      "outcome": "Create Service external-web without a selector, with one port named http on 80.",
+      "assertion": "spec = '|http|80' (empty selector, port name http, port 80).",
+      "negative": "negative/has-selector.sh"
+    },
+    {
+      "id": "manual-slice",
+      "outcome": "Back external-web with EndpointSlice external-web-1 (service-name external-web, managed-by staff, IPv4, port http 80/TCP) listing one ready endpoint at a web Pod's IP.",
+      "assertion": "slice = 'external-web|staff|IPv4|http|80|TCP', exactly one endpoint, ready = true, and its address is the IP of a current web Pod.",
+      "negative": "negative/not-a-web-pod.sh"
+    }
+  ]
+}

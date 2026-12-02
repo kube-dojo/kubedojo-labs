@@ -1,3 +1,7 @@
 #!/bin/bash
-kubectl run dns-test --image=busybox:1.36 --rm -it --restart=Never -n frontend -- nslookup api.backend.svc.cluster.local > "$HOME"/dns-results.txt 2>&1 || true
-kubectl create service externalname cross-ns-test --external-name=api.backend.svc.cluster.local -n frontend
+# Read-only step: the author path proves the shadowing comparison directly.
+set -euo pipefail
+web_ip=$(kubectl -n dns-lab get service web -o jsonpath='{.spec.clusterIP}')
+other_ip=$(kubectl -n dns-other get service web -o jsonpath='{.spec.clusterIP}')
+test "$(kubectl -n dns-lab exec client -- dig +short +search web)" = "$web_ip"
+test "$(kubectl -n dns-lab exec client -- dig +short +search web.dns-other)" = "$other_ip"

@@ -1,17 +1,16 @@
 #!/bin/bash
-cat <<'EOF' | kubectl apply -f -
+set -euo pipefail
+kubectl -n services-lab apply -f - <<'YAML'
 apiVersion: v1
 kind: Service
 metadata:
-  name: backend-svc
-  namespace: practice
+  name: web
 spec:
   selector:
     app: web
-    tier: backend
   ports:
-  - port: 80
-    targetPort: 80
-  type: ClusterIP
-EOF
-kubectl wait --for=jsonpath='{.spec.clusterIP}' svc/backend-svc -n practice --timeout=30s
+  - name: web
+    port: 80
+    targetPort: http
+YAML
+kd-wait-ready web 2
