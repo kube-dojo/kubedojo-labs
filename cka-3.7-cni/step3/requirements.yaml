@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "pod-ip-traffic",
+      "outcome": "Create web-1, web-2 and client and prove the client fetches each web Pod by its Pod IP.",
+      "assertion": "web-1, web-2 and client are Ready, and kubectl exec client -- timeout 10 wget to each web Pod IP exits 0 (the whole call bounded by timeout 20).",
+      "negative": "negative/web-2-not-serving.sh"
+    }
+  ]
+}

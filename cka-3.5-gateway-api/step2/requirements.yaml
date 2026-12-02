@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "web-gw-programmed",
+      "outcome": "Program Gateway infra/web-gw of class eg with an EnvoyProxy that asks for a ClusterIP Service, so the Gateway gets an address without a load balancer, text.md Your task.",
+      "assertion": "GatewayClass eg has controllerName gateway.envoyproxy.io/gatewayclass-controller and Accepted=True; web-gw has gatewayClassName eg, Programmed=True and a nonempty status.addresses[0].value; exactly one Envoy Service owned by infra/web-gw exists, of type ClusterIP, and its clusterIP equals that address.",
+      "negative": "negative/default-load-balancer.sh"
+    }
+  ]
+}

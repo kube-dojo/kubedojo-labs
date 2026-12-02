@@ -46,8 +46,8 @@ steps remain `not replayable` and `checker adequacy not proven`, even if their
 solution execution passes. Missing input, crash, timeout and a verifier's
 negative exit are distinct results; only exit 1 is a negative verification.
 
-The fixed coverage denominator is 144 scenarios and 500 steps. The thirteen
-reference scenarios have 54 steps. The remaining 131 scenarios are uncertified. The
+The fixed coverage denominator is 144 scenarios and 511 steps. The seventeen
+reference scenarios have 78 steps. The remaining 127 scenarios are uncertified. The
 inventory enumerates all of them without classifying their steps or inventing
 transcripts. Its JSON can be regenerated with the first command above.
 

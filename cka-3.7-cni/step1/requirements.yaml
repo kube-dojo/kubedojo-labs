@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "loaded-config-recorded",
+      "outcome": "Record in cni-facts, as cniConfig, the name of the CNI configuration file the runtime loads on this node.",
+      "assertion": "cniConfig equals the first .conf, .conflist or .json name in the node's /etc/cni/net.d listing, sorted in byte order; a missing ConfigMap, a missing key or a failed listing is unmet.",
+      "negative": "negative/file-not-loaded.sh"
+    }
+  ]
+}

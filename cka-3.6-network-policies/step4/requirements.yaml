@@ -1,0 +1,22 @@
+{
+  "requirements": [
+    {
+      "id": "dns-egress",
+      "outcome": "Apply backend-allow-dns so the egress-isolated backend can resolve names through CoreDNS again, text.md Your task.",
+      "assertion": "kd-dns succeeds backend database.netpol-lab.svc.cluster.local.",
+      "negative": "negative/no-dns-egress.sh"
+    },
+    {
+      "id": "database-egress",
+      "outcome": "Apply backend-allow-database so the backend reaches the database Pod on port 80, text.md Your task.",
+      "assertion": "kd-expect succeeds backend wget to the database Pod IP.",
+      "negative": "negative/no-database-egress.sh"
+    },
+    {
+      "id": "egress-limited",
+      "outcome": "Keep the backend egress-isolated, with the DNS rule limited to port 53 (backend-deny-egress plus allow rules that name their ports), text.md Your task.",
+      "assertion": "kd-expect fails backend wget to a running CoreDNS Pod on port 9153, while the same request from frontend succeeds (the control).",
+      "negative": "negative/dns-any-port.sh"
+    }
+  ]
+}

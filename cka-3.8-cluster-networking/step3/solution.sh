@@ -1,10 +1,7 @@
 #!/bin/bash
-SVC_IP=$(kubectl get svc web -n practice -o jsonpath='{.spec.clusterIP}')
-echo "=== Service ClusterIP: $SVC_IP ===" > "$HOME"/iptables-rules.txt
-echo "" >> "$HOME"/iptables-rules.txt
-echo "=== KUBE-SERVICES entries ===" >> "$HOME"/iptables-rules.txt
-sudo iptables -t nat -L KUBE-SERVICES -n | grep "$SVC_IP" >> "$HOME"/iptables-rules.txt 2>/dev/null
-echo "" >> "$HOME"/iptables-rules.txt
-echo "=== Full NAT rules matching web ===" >> "$HOME"/iptables-rules.txt
-sudo iptables -t nat -L -n | grep -A5 "web" >> "$HOME"/iptables-rules.txt 2>/dev/null
-cat "$HOME"/iptables-rules.txt
+# Read-only step: the author path sends the same two requests.
+set -euo pipefail
+ep_ip=$(kubectl -n trace-lab get endpointslice -l kubernetes.io/service-name=trace-svc -o jsonpath='{.items[0].endpoints[0].addresses[0]}')
+[ -n "$ep_ip" ]
+kd-http ok http://trace-svc
+kd-http ok "http://$ep_ip"

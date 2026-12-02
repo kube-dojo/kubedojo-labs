@@ -1,21 +1,61 @@
 #!/bin/bash
-cat <<'EOF' | kubectl apply -f -
+set -euo pipefail
+database_ip=$(kubectl -n netpol-lab get pod database -o jsonpath='{.status.podIP}')
+[ -n "$database_ip" ]
+kubectl -n netpol-lab apply -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: allow-monitoring
-  namespace: backend
+  name: backend-deny-egress
 spec:
-  podSelector: {}
+  podSelector:
+    matchLabels:
+      tier: backend
   policyTypes:
-  - Ingress
-  ingress:
-  - from:
+  - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-allow-dns
+spec:
+  podSelector:
+    matchLabels:
+      tier: backend
+  policyTypes:
+  - Egress
+  egress:
+  - to:
     - namespaceSelector:
         matchLabels:
-          purpose: monitoring
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-allow-database
+spec:
+  podSelector:
+    matchLabels:
+      tier: backend
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - podSelector:
+        matchLabels:
+          tier: database
     ports:
     - protocol: TCP
       port: 80
 EOF
-kubectl get networkpolicy -n backend
+kd-wait kd-dns succeeds backend database.netpol-lab.svc.cluster.local
+kd-wait kd-expect succeeds backend wget -q -O /dev/null -T 2 "http://$database_ip/"

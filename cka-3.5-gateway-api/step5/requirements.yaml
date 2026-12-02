@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "grant-in-owner-namespace",
+      "outcome": "Create the ReferenceGrant in team-b, the namespace that owns Service catalog, so route catalog in team-a resolves its backend and serves traffic, text.md Your task.",
+      "assertion": "A ReferenceGrant in team-b has a from entry gateway.networking.k8s.io/HTTPRoute/team-a and a to entry of core kind Service named catalog (or unnamed); route catalog's first parent is infra/web-gw with Accepted=True and ResolvedRefs=True, its backendRef is team-b/catalog, and one request through the Gateway, with curl's exit status checked, returns 'catalog [200]'.",
+      "negative": "negative/grant-in-route-namespace.sh"
+    }
+  ]
+}

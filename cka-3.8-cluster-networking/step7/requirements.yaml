@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "backend-cut-off",
+      "outcome": "Apply deny-trace-backend (selects app=trace-backend, policyTypes Ingress, no ingress rules) and prove with traffic that the Service and the direct endpoint time out while DNS and the unselected control Pod still answer, text.md Your task.",
+      "assertion": "DNS for trace-svc answers its ClusterIP; the control Pod returns exit 0 and HTTP 200; trace-svc and every ready endpoint return curl exit 28 with status 000 within 5 s; then the policy reads app=trace-backend, no matchExpressions, policyTypes Ingress and no ingress rules. Traffic is checked before the object, so a policy that exists but does not cut the backend off fails.",
+      "negative": "negative/wrong-selector.sh"
+    }
+  ]
+}

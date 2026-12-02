@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "proxy-mode-proved",
+      "outcome": "Record in cni-facts, as proxyMode, the kube-proxy mode the node state proves for Service web.",
+      "assertion": "proxyMode equals the mode derived from this node: iptables if iptables-save -t nat holds the cni-lab/web:80-80 cluster IP comment, else nftables if nft's kube-proxy table holds web's ClusterIP, else ipvs if kube-ipvs0 carries it, else none only when no kube-proxy DaemonSet exists (a running kube-proxy with no state fails).",
+      "negative": "negative/config-not-node.sh"
+    }
+  ]
+}

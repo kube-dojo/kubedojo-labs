@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "path-restored",
+      "outcome": "Delete deny-trace-backend and prove with traffic that the Service and the direct endpoint answer again, text.md Your task.",
+      "assertion": "deny-trace-backend is absent (--ignore-not-found prints nothing with exit 0); trace-svc and every ready endpoint return curl exit 0 with HTTP 200 from client. The fixture deletes the named policy but keeps an equivalent one, so only the traffic branch can reject it.",
+      "negative": "negative/other-policy-still-blocks.sh"
+    }
+  ]
+}

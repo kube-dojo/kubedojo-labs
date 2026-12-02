@@ -1,6 +1,6 @@
 {
-  "title": "Network Policies \u2014 Ingress, Egress, Default Deny & Namespace Isolation",
-  "description": "Create and test NetworkPolicy resources for ingress and egress filtering, implement default deny policies, and configure namespace isolation.",
+  "title": "Network Policies — Enforcement, Default Deny, Tier Allows & Egress with DNS",
+  "description": "Check whether the network plugin enforces NetworkPolicy, prove the default-allow baseline, isolate a namespace with deny-all ingress, open only the frontend-to-backend and backend-to-database paths, then lock down the backend's egress, watch DNS break and restore exactly DNS and the database.",
   "backend": {
     "imageid": "kubernetes-kubeadm-1node"
   },
@@ -11,29 +11,37 @@
     },
     "steps": [
       {
-        "title": "Ingress network policies",
+        "title": "Read the tiers, the plugin and the default-allow baseline",
         "text": "step1/text.md",
-        "verify": "step1/verify.sh"
+        "class": "observe"
       },
       {
-        "title": "Egress network policies",
+        "title": "Deny all ingress and prove enforcement",
         "text": "step2/text.md",
-        "verify": "step2/verify.sh"
+        "verify": "step2/verify.sh",
+        "class": "change"
       },
       {
-        "title": "Default deny policies",
+        "title": "Allow frontend to backend and backend to database",
         "text": "step3/text.md",
-        "verify": "step3/verify.sh"
+        "verify": "step3/verify.sh",
+        "class": "change"
       },
       {
-        "title": "Namespace isolation",
+        "title": "Lock down backend egress, then allow DNS and the database",
         "text": "step4/text.md",
-        "verify": "step4/verify.sh"
+        "verify": "step4/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "Review the active policies",
+        "text": "step5/text.md",
+        "class": "observe"
       }
     ],
     "finish": {
       "text": "finish.md"
     }
   },
-  "time": "45 minutes"
+  "time": "35 minutes"
 }

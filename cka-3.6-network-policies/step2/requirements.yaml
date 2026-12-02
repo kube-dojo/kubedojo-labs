@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "namespace-ingress-denied",
+      "outcome": "Apply deny-all-ingress (podSelector {}, policyTypes [Ingress], no ingress rules) so no Pod in netpol-lab accepts ingress, text.md Your task.",
+      "assertion": "deny-all-ingress exists, and for frontend->backend, backend->database and database->frontend the request fails (kd-expect fails) while the server Pod's loopback control succeeds (kd-expect succeeds).",
+      "negative": "negative/allow-all-rule.sh"
+    }
+  ]
+}

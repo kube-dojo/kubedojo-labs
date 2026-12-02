@@ -10,6 +10,8 @@ REFERENCES = frozenset({
     "prereq-0.3-first-commands", "prereq-0.4-files-directories",
     "prereq-0.5-editing-files", "prereq-0.7-servers-ssh", "prereq-0.8-packages",
     "cka-3.1-services", "cka-3.2-endpoints", "cka-3.3-dns",
+    "cka-3.5-gateway-api", "cka-3.6-network-policies", "cka-3.7-cni",
+    "cka-3.8-cluster-networking",
 })
 CLASSES = {"change", "observe", "delete", "expect-error", "info"}
 BACKENDS = {"ubuntu", "kubernetes-kubeadm-1node"}

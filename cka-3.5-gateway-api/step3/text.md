@@ -1,47 +1,67 @@
-## Traffic Splitting
+## Step 3: Attach a Route, Then Prove Path and Header Matches
 
-The Gateway API supports weighted traffic splitting natively through multiple `backendRefs` with `weight` fields. This is essential for canary deployments.
-
-### Task
-
-Create an HTTPRoute named `canary-route` in the `practice` namespace that:
-
-1. Attaches to the `lab-gateway` Gateway
-2. Has a hostname match for `canary.example.com`
-3. Splits traffic: **80%** to `app-v1` and **20%** to `app-v2` (both on port **80**)
+The application team owns `team-a`, its backends `web`, `api-v1` and `api-v2`, and the `client` Pod (setup created them). Attach an HTTPRoute to the platform team's Gateway before `team-a` is allowed to, and read the refusal. Predict which condition reports it and with which reason.
 
 ```bash
-# Verify the traffic split configuration
-kubectl get httproute canary-route -n practice -o yaml
-```
-
-<details>
-<summary>Hint: Traffic splitting YAML</summary>
-
-```yaml
+kubectl apply -n team-a -f - <<'EOF'
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: canary-route
-  namespace: practice
+  name: shop
 spec:
   parentRefs:
-  - name: lab-gateway
+  - name: web-gw
+    namespace: infra
   hostnames:
-  - canary.example.com
+  - shop.example.com
   rules:
   - matches:
     - path:
         type: PathPrefix
-        value: /
+        value: /api
+      headers:
+      - name: X-Version
+        value: v2
     backendRefs:
-    - name: app-v1
+    - name: api-v2
       port: 80
-      weight: 80
-    - name: app-v2
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /api
+    backendRefs:
+    - name: api-v1
       port: 80
-      weight: 20
+  - backendRefs:
+    - name: web
+      port: 80
+EOF
+kd-route team-a shop Accepted False NotAllowedByListeners
+kubectl get httproute shop -n team-a -o jsonpath='{.status.parents[0].conditions[?(@.type=="Accepted")].message}{"\n"}'
 ```
 
-The `weight` field determines the proportion of traffic each backend receives. Weights are relative (80+20=100 means 80% and 20%).
-</details>
+Expected: `httproute.gateway.networking.k8s.io/shop created`, then `PASS team-a/shop Accepted: False NotAllowedByListeners` and the message `No listeners included by this parent ref allowed this attachment.`. The parent reference is right, but the listener's selector does not admit `team-a` yet. Route status lives on the route, per parent: the Gateway's own status stays `Programmed`.
+
+### Your task
+
+Admit `team-a` to the listener, then prove each match with a live request through the Gateway:
+
+```bash
+kubectl label namespace team-a gateway-access=true
+kd-route team-a shop Accepted True Accepted
+kd-route team-a shop ResolvedRefs True ResolvedRefs
+kd-http 'api-v1 [200]' shop.example.com /api/orders
+kd-http 'api-v2 [200]' shop.example.com /api/orders -H 'X-Version: v2'
+kd-http 'web [200]' shop.example.com /
+kd-http 'web [200]' shop.example.com /apiary
+kd-http ' [404]' unknown.example.com / -o /dev/null
+```
+
+Expected: `namespace/team-a labeled`; the controller re-evaluates the route on its own, so the next two lines print `PASS team-a/shop Accepted: True Accepted` and `PASS team-a/shop ResolvedRefs: True ResolvedRefs`. Then five `PASS` lines:
+
+- `/api/orders` reaches `api-v1`; the same path with `X-Version: v2` reaches `api-v2`, because both rules match the path and the rule with a header match takes precedence.
+- `/` falls through to the last rule, whose omitted `matches` means `PathPrefix /`.
+- `/apiary` also reaches `web`, not an API backend, because `PathPrefix /api` matches whole path elements.
+- A host that no attached route names gets `404` from the Gateway with an empty body; `-o /dev/null` discards the body, so only the space and the status code remain.
+
+The check passes when `team-a` carries `gateway-access=true`, route `shop` is accepted with resolved references, and requests through the Gateway reach `api-v1`, `api-v2` (with the header), `web` and `web` for the four `shop.example.com` paths above.
