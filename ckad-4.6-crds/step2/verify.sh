@@ -10,7 +10,7 @@ api=$(crd_fields '{.spec.group}|{.spec.scope}|{.spec.names.plural}|{.spec.names.
   fail "expected an established namespaced Website API with alias ws and served/storage v1, got [$api]"
 cdlab discovery example.com websites.example.com || exit 1
 
-schema=$(crd_fields '{range .spec.versions[0].schema.openAPIV3Schema.required[*]}{.}{","}{end}|{range .spec.versions[0].schema.openAPIV3Schema.properties.spec.required[*]}{.}{","}{end}|{.spec.versions[0].schema.openAPIV3Schema.properties.spec.properties.domain.type}|{.spec.versions[0].schema.openAPIV3Schema.properties.spec.properties.replicas.type}|{.spec.versions[0].schema.openAPIV3Schema.properties.spec.properties.replicas.minimum}|{.spec.versions[0].schema.openAPIV3Schema.properties.spec.properties.replicas.maximum}|{.spec.versions[0].schema.openAPIV3Schema.properties.spec.properties.replicas.default}') ||
+schema=$(crd_fields '{range .spec.versions[0].schema.openAPIV3Schema.required[*]}{@}{","}{end}|{range .spec.versions[0].schema.openAPIV3Schema.properties.spec.required[*]}{@}{","}{end}|{.spec.versions[0].schema.openAPIV3Schema.properties.spec.properties.domain.type}|{.spec.versions[0].schema.openAPIV3Schema.properties.spec.properties.replicas.type}|{.spec.versions[0].schema.openAPIV3Schema.properties.spec.properties.replicas.minimum}|{.spec.versions[0].schema.openAPIV3Schema.properties.spec.properties.replicas.maximum}|{.spec.versions[0].schema.openAPIV3Schema.properties.spec.properties.replicas.default}') ||
   fail 'could not read the Website schema'
 [[ $schema == 'spec,|domain,|string|integer|1|10|1' ]] ||
   fail "expected required spec.domain and optional integer replicas bounded 1 to 10 and defaulting to 1, got [$schema]"

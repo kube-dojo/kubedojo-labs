@@ -9,7 +9,7 @@ valid=$(cdlab --request-timeout=8s get caches.drill.example.com good-cache -o js
   fail 'could not read good-cache'
 [[ $valid == '256|lru' ]] || fail "expected good-cache with memoryLimit 256 and policy lru, got [$valid]"
 
-schema=$(cdlab --request-timeout=8s get crd caches.drill.example.com -o jsonpath='{range .spec.versions[0].schema.openAPIV3Schema.properties.spec.required[*]}{.}{","}{end}|{.spec.versions[0].schema.openAPIV3Schema.properties.spec.properties.memoryLimit.type}|{.spec.versions[0].schema.openAPIV3Schema.properties.spec.properties.memoryLimit.minimum}|{range .spec.versions[0].schema.openAPIV3Schema.properties.spec.properties.policy.enum[*]}{.}{","}{end}|{.spec.versions[0].schema.openAPIV3Schema.properties.spec.properties.polcy.type}') ||
+schema=$(cdlab --request-timeout=8s get crd caches.drill.example.com -o jsonpath='{range .spec.versions[0].schema.openAPIV3Schema.properties.spec.required[*]}{@}{","}{end}|{.spec.versions[0].schema.openAPIV3Schema.properties.spec.properties.memoryLimit.type}|{.spec.versions[0].schema.openAPIV3Schema.properties.spec.properties.memoryLimit.minimum}|{range .spec.versions[0].schema.openAPIV3Schema.properties.spec.properties.policy.enum[*]}{@}{","}{end}|{.spec.versions[0].schema.openAPIV3Schema.properties.spec.properties.polcy.type}') ||
   fail 'could not read the Cache schema'
 [[ $schema == 'memoryLimit,|integer|128|lru,lfu,|' ]] ||
   fail "expected required integer memoryLimit >=128, policy enum lru/lfu and no polcy property, got [$schema]"
