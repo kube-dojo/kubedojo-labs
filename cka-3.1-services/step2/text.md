@@ -1,48 +1,40 @@
-## NodePort Services
+## Step 2: Break a Selector, Then Repair It
 
-NodePort services expose an application on a static port on every node's IP address. This allows external traffic to reach the service via `<NodeIP>:<NodePort>`.
-
-### Task
-
-Create a NodePort service named `frontend-nodeport` in the `practice` namespace that:
-
-1. Selects pods with label `app=web,tier=frontend`
-2. Exposes port **80** targeting port **80** on the pods
-3. Uses NodePort type with a specific node port of **30080**
+`kubectl create service` looks like the quick way to make a Service for `web`, but it writes its own selector. Create one and read what it selected:
 
 ```bash
-# Check available pods
-kubectl get pods -n practice -l tier=frontend
+kubectl -n services-lab create service clusterip web-broken --tcp=80:80
+kubectl -n services-lab get svc web-broken -o jsonpath='{.spec.selector}{"\n"}'
+kd-wait-ready web-broken 0
+kubectl -n services-lab get endpointslices -l kubernetes.io/service-name=web-broken
+kubectl -n services-lab describe svc web-broken
 ```
 
-After creating the service, verify external accessibility:
+Expected: `service/web-broken created`; the selector prints `{"app":"web-broken"}`, a label no Pod carries; `PASS: web-broken has 0 ready endpoints`; the slice `web-broken-<suffix>` shows `ENDPOINTS` `<unset>`; and `describe` shows a ClusterIP but no endpoints.
+
+Predict whether the client will see a timeout or a refusal, then try it:
 
 ```bash
-# Get the node IP
-NODE_IP=$(kubectl get node -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
-echo "Access at: http://$NODE_IP:30080"
-
-# Test connectivity
-curl -s http://$NODE_IP:30080 | head -5
+kubectl -n services-lab exec client -- wget -qO- -T 3 http://web-broken
 ```
+
+Expected: `wget: can't connect to remote host (<ClusterIP>): Connection refused`, then `command terminated with exit code 1`. kube-proxy rejects traffic to a Service that has no endpoints, so the failure is immediate. The Service exists, has a ClusterIP and resolves in DNS, yet has nowhere to send traffic; the empty EndpointSlice is the evidence.
+
+### Your task
+
+Repair `web-broken` in place so that it selects the `web` Pods, then prove the repair:
+
+```bash
+kubectl -n services-lab set selector service web-broken app=web
+kd-wait-ready web-broken 2
+kd-title http://web-broken
+```
+
+Expected: `service/web-broken selector updated`, `PASS: web-broken has 2 ready endpoints`, and `<title>Welcome to nginx!</title>`. The `selector updated` message alone proves nothing; the endpoint count and a successful request do.
 
 <details>
-<summary>Hint: NodePort YAML</summary>
+<summary>Why not delete and recreate?</summary>
 
-```yaml
-apiVersion: v1
-kind: Service
-metadata:
-  name: frontend-nodeport
-  namespace: practice
-spec:
-  type: NodePort
-  selector:
-    app: web
-    tier: frontend
-  ports:
-  - port: 80
-    targetPort: 80
-    nodePort: 30080
-```
+`kubectl create service` always writes `app=<service name>`. `kubectl expose deployment web` would have copied the Deployment's selector instead. Repairing in place keeps the ClusterIP that clients may already have resolved.
+
 </details>

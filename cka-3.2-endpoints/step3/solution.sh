@@ -1,37 +1,7 @@
 #!/bin/bash
-cat <<'EOF' | kubectl apply -f -
-apiVersion: v1
-kind: Service
-metadata:
-  name: db-headless
-  namespace: practice
-spec:
-  clusterIP: None
-  selector:
-    app: db
-  ports:
-  - port: 80
----
-apiVersion: apps/v1
-kind: StatefulSet
-metadata:
-  name: db
-  namespace: practice
-spec:
-  serviceName: db-headless
-  replicas: 3
-  selector:
-    matchLabels:
-      app: db
-  template:
-    metadata:
-      labels:
-        app: db
-    spec:
-      containers:
-      - name: nginx
-        image: nginx:1.25
-        ports:
-        - containerPort: 80
-EOF
-kubectl wait --for=condition=Ready pod -l app=db -n practice --timeout=120s
+set -euo pipefail
+kubectl -n endpoints-lab get service broken >/dev/null 2>&1 ||
+  kubectl -n endpoints-lab create service clusterip broken --tcp=80:80
+kubectl -n endpoints-lab set selector service broken app=web
+kd-wait 'true true true' kubectl -n endpoints-lab get endpointslices -l kubernetes.io/service-name=broken \
+  -o jsonpath='{.items[*].endpoints[*].conditions.ready}'

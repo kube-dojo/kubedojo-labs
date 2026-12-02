@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "legacy-mirrored",
+      "outcome": "Create the selectorless Service legacy-web (port http 80) and an Endpoints object legacy-web listing a web Pod IP on port http 80, so the mirroring controller writes an EndpointSlice for it.",
+      "assertion": "spec = '|http|80'; the Endpoints object lists exactly one address, a web Pod IP, with ports 'http|80'; and the slice labelled managed-by endpointslicemirroring-controller.k8s.io lists that same address.",
+      "negative": "negative/skip-mirror.sh"
+    }
+  ]
+}

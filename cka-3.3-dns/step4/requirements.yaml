@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "custom-resolver",
+      "outcome": "Run Pod custom-dns (agnhost:2.39) in dns-lab with dnsPolicy None, the kube-dns ClusterIP as its only nameserver, the single search domain dns-other.svc.cluster.local and ndots 2.",
+      "assertion": "spec = 'None|<kube-dns ClusterIP>|dns-other.svc.cluster.local|ndots=2 |registry.k8s.io/e2e-test-images/agnhost:2.39|True'.",
+      "negative": "negative/own-namespace-search.sh"
+    }
+  ]
+}

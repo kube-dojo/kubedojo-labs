@@ -1,6 +1,6 @@
 {
-  "title": "CoreDNS \u2014 Configuration, Service Discovery & DNS Debugging",
-  "description": "Configure CoreDNS, understand Kubernetes service discovery patterns, and debug DNS resolution issues in the cluster.",
+  "title": "CoreDNS — Names, Records, DNS Policies & a Safe Corefile Change",
+  "description": "Read the cluster DNS baseline, resolve Services by short, namespace-qualified and full names, read headless, SRV, Pod and ExternalName records, replace a Pod's resolver with dnsPolicy None, and change and restore the CoreDNS Corefile with proof from every replica.",
   "backend": {
     "imageid": "kubernetes-kubeadm-1node"
   },
@@ -11,24 +11,42 @@
     },
     "steps": [
       {
-        "title": "CoreDNS configuration",
+        "title": "Read the cluster DNS baseline",
         "text": "step1/text.md",
-        "verify": "step1/verify.sh"
+        "class": "observe"
       },
       {
-        "title": "Service discovery patterns",
+        "title": "Short, qualified and full names, and shadowing",
         "text": "step2/text.md",
-        "verify": "step2/verify.sh"
+        "class": "observe"
       },
       {
-        "title": "DNS debugging",
+        "title": "Headless, SRV, Pod and ExternalName records",
         "text": "step3/text.md",
-        "verify": "step3/verify.sh"
+        "class": "observe"
+      },
+      {
+        "title": "Replace a Pod's resolver with dnsPolicy None",
+        "text": "step4/text.md",
+        "verify": "step4/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "Change the Corefile and prove every replica serves it",
+        "text": "step5/text.md",
+        "verify": "step5/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "Restore the saved Corefile and prove the restore",
+        "text": "step6/text.md",
+        "verify": "step6/verify.sh",
+        "class": "change"
       }
     ],
     "finish": {
       "text": "finish.md"
     }
   },
-  "time": "35 minutes"
+  "time": "45 minutes"
 }

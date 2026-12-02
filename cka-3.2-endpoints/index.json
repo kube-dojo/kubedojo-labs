@@ -1,6 +1,6 @@
 {
-  "title": "Endpoints \u2014 EndpointSlices, Manual Endpoints & Headless Services",
-  "description": "Understand EndpointSlices, create manual endpoints for external services, and configure headless services for StatefulSet DNS discovery.",
+  "title": "EndpointSlices — Readiness, Empty Slices, Manual Slices, Legacy Endpoints & Headless DNS",
+  "description": "Read a Service's EndpointSlices and the deprecated Endpoints view, watch readiness and publishNotReadyAddresses change endpoint conditions, diagnose an empty slice, back a selectorless Service with a manual EndpointSlice, meet Endpoints mirroring and compare headless DNS.",
   "backend": {
     "imageid": "kubernetes-kubeadm-1node"
   },
@@ -11,19 +11,40 @@
     },
     "steps": [
       {
-        "title": "EndpointSlices and automatic endpoints",
+        "title": "Build the chain and read both views",
         "text": "step1/text.md",
-        "verify": "step1/verify.sh"
+        "verify": "step1/verify.sh",
+        "class": "change"
       },
       {
-        "title": "Manual endpoints for external services",
+        "title": "Readiness, publishNotReadyAddresses and the restore",
         "text": "step2/text.md",
-        "verify": "step2/verify.sh"
+        "verify": "step2/verify.sh",
+        "class": "change"
       },
       {
-        "title": "Headless services",
+        "title": "Diagnose an empty slice",
         "text": "step3/text.md",
-        "verify": "step3/verify.sh"
+        "verify": "step3/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "A selectorless Service with a manual EndpointSlice",
+        "text": "step4/text.md",
+        "verify": "step4/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "The legacy manual Endpoints path",
+        "text": "step5/text.md",
+        "verify": "step5/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "Headless Service DNS follows readiness",
+        "text": "step6/text.md",
+        "verify": "step6/verify.sh",
+        "class": "change"
       }
     ],
     "finish": {

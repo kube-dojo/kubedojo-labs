@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "headless-service",
+      "outcome": "Create the headless Service web-headless (clusterIP None, selector app=web, port 80) and leave every web Pod ready after the drain experiment.",
+      "assertion": "spec = 'None|{\"app\":\"web\"}|80', the number of Ready web Pods equals spec.replicas and the number of web Pods, and the ready endpoint addresses of web-headless equal the ready web Pod IPs.",
+      "negative": "negative/has-cluster-ip.sh"
+    }
+  ]
+}

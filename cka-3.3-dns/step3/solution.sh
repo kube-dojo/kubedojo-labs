@@ -1,6 +1,5 @@
 #!/bin/bash
-kubectl run dnsutils --image=registry.k8s.io/e2e-test-images/agnhost:2.39 -n frontend -- sleep 3600
-kubectl wait --for=condition=Ready pod/dnsutils -n frontend --timeout=60s
-kubectl exec dnsutils -n frontend -- nslookup kubernetes.default > "$HOME"/dns-debug.txt 2>&1
-COREDNS_POD=$(kubectl get pods -n kube-system -l k8s-app=kube-dns -o jsonpath='{.items[0].metadata.name}')
-kubectl logs $COREDNS_POD -n kube-system --tail=20 > "$HOME"/coredns-logs.txt 2>&1
+# Read-only step: the author path checks the headless and ExternalName answers.
+set -euo pipefail
+test "$(kubectl -n dns-lab exec client -- dig +short web-headless.dns-lab.svc.cluster.local | wc -l)" -eq 2
+kubectl -n dns-lab exec client -- dig +short api-alias.dns-lab.svc.cluster.local | grep -qx 'kubernetes.default.svc.cluster.local.'

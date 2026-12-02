@@ -1,0 +1,11 @@
+{
+  "initial_pass": "The step creates web-lb, observes it pending and deletes it, so the absence it checks also holds before the step. The checker proves the deletion; the transcript's <pending> and NotFound output prove the Service was created, observed and removed.",
+  "requirements": [
+    {
+      "id": "lb-removed",
+      "outcome": "Delete the pending LoadBalancer Service web-lb and confirm it is gone.",
+      "assertion": "The services-lab Service list is read successfully and does not contain web-lb.",
+      "negative": "negative/left-in-place.sh"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "restored",
+      "outcome": "Restore the saved Corefile and prove the restore: the coredns ConfigMap equals the Corefile the cluster started with, every CoreDNS replica is Ready and runs it, and Service names still resolve.",
+      "assertion": "The live Corefile equals the setup record; for each Ready, non-terminating CoreDNS Pod, dig @<Pod IP> legacy-api.internal succeeds and is not 10.0.5.100 and dig @<Pod IP> web.dns-lab.svc.cluster.local returns the web ClusterIP; and the number of those Pods equals spec.replicas. The fixture isolates the per-replica branch; the ConfigMap-equality branch is checked but has no separate fixture.",
+      "negative": "negative/not-reloaded.sh"
+    }
+  ]
+}

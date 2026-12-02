@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "web-service",
+      "outcome": "Expose Deployment web as Service web on port 80, so its EndpointSlices list the three ready web Pods.",
+      "assertion": "spec = 'ClusterIP|{\"app\":\"web\"}|80|80' and the ready endpoint addresses equal the ready web Pod IPs (endpoints_match web).",
+      "negative": "negative/wrong-port.sh"
+    }
+  ]
+}

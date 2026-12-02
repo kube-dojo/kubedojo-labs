@@ -1,0 +1,11 @@
+{
+  "initial_pass": "The step changes internalTrafficPolicy to Local and restores the default it starts from, so the restored state also holds before the step. The checker proves the restore; the transcript's int=Local output proves the change was made and observed.",
+  "requirements": [
+    {
+      "id": "policy-restored",
+      "outcome": "Restore Service web to internalTrafficPolicy Cluster after the Local experiment.",
+      "assertion": "policy = Cluster.",
+      "negative": "negative/left-local.sh"
+    }
+  ]
+}

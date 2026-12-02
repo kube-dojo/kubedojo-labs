@@ -1,0 +1,17 @@
+{
+  "initial_pass": "The step drains a Pod and enables publishNotReadyAddresses, then undoes both, so the restored state also holds before the step. The checker proves the restore; the transcript's ready=false, PASS: true and PASS: false output proves each change was made and observed.",
+  "requirements": [
+    {
+      "id": "readiness-restored",
+      "outcome": "Remove /tmp/drain so every web Pod is Ready and listed as a ready endpoint of web again.",
+      "assertion": "The number of Ready web Pods equals spec.replicas and equals the number of web Pods, and the ready endpoint addresses equal the ready web Pod IPs.",
+      "negative": "negative/still-drained.sh"
+    },
+    {
+      "id": "publish-reset",
+      "outcome": "Set publishNotReadyAddresses on Service web back to false.",
+      "assertion": "publish != true (absent or false).",
+      "negative": "negative/still-publishing.sh"
+    }
+  ]
+}

@@ -46,8 +46,8 @@ steps remain `not replayable` and `checker adequacy not proven`, even if their
 solution execution passes. Missing input, crash, timeout and a verifier's
 negative exit are distinct results; only exit 1 is a negative verification.
 
-The fixed coverage denominator is 144 scenarios and 491 steps. The ten reference
-scenarios have 35 steps. The remaining 134 scenarios are uncertified. The
+The fixed coverage denominator is 144 scenarios and 500 steps. The thirteen
+reference scenarios have 54 steps. The remaining 131 scenarios are uncertified. The
 inventory enumerates all of them without classifying their steps or inventing
 transcripts. Its JSON can be regenerated with the first command above.
 
@@ -122,8 +122,10 @@ created for every run and deleted on success, failure or interruption.
 
 For `change`, and `observe` with a checker, verification must fail before the
 step and pass afterward. An optional top-level `initial_pass` string explains
-a prerequisite, cumulative or idempotent exception for review. None of the ten
-references needs an exception. For `delete`, verification must fail before and
+a prerequisite, cumulative or idempotent exception for review. Three reference
+steps need one: `cka-3.1-services` steps 6 and 7 and `cka-3.2-endpoints` step 2
+undo what they change, so their restored state also holds before the step. For
+`delete`, verification must fail before and
 pass after deletion; fixtures retain each required target. For `expect-error`,
 the transcript must contain the documented nonzero exit and verification must
 pass afterward. Packages step 3 declares exit 1 for `which wget`. `info` has no

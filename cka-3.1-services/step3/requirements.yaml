@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "fixed-node-port",
+      "outcome": "Service web-np exposes the web Pods (selector app=web, port 80, targetPort http) as a NodePort on the fixed node port 30080.",
+      "assertion": "spec = 'NodePort|{\"app\":\"web\"}|80|http|30080'.",
+      "negative": "negative/automatic-node-port.sh"
+    }
+  ]
+}

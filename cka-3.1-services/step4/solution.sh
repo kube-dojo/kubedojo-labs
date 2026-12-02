@@ -1,21 +1,5 @@
 #!/bin/bash
-cat <<'EOF' | kubectl apply -f -
-apiVersion: v1
-kind: Service
-metadata:
-  name: external-api
-  namespace: practice
-spec:
-  type: ExternalName
-  externalName: api.example.com
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: external-db
-  namespace: practice
-spec:
-  type: ExternalName
-  externalName: db.example.com
-EOF
-kubectl get svc -n practice
+set -euo pipefail
+kubectl -n services-lab get service web-headless >/dev/null 2>&1 ||
+  kubectl -n services-lab expose deployment web --name=web-headless --cluster-ip=None --port=80 --target-port=http
+kd-wait-ready web-headless 2
