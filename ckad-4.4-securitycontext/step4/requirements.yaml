@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "root-image-refused",
+      "outcome": "Show that the admitted Pod fails at the kubelet because BusyBox would run as root and runAsNonRoot is true.",
+      "assertion": "Require the configured non-root policy without a numeric UID, the waiting reason and the specific image-refusal message, corroborated by the same Pod UID's Failed event.",
+      "negative": "negative/explicit-root-uid.sh"
+    }
+  ]
+}

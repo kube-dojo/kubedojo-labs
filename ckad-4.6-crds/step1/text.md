@@ -1,46 +1,20 @@
-# Create a Custom Resource Definition
+# Observe a missing resource type
 
-## Task
+List the CRDs, then try to apply a `Website` before its definition exists. Predict which part of the command path refuses it. The module's fresh kind cluster lists no CRDs. Killercoda can have unrelated CRDs, and this step requires only that the `Website` type be absent.
 
-1. Create a CRD for a resource called `BackupJob` with:
-   ```yaml
-   apiVersion: apiextensions.k8s.io/v1
-   kind: CustomResourceDefinition
-   metadata:
-     name: backupjobs.stable.example.com
-   spec:
-     group: stable.example.com
-     versions:
-     - name: v1
-       served: true
-       storage: true
-       schema:
-         openAPIV3Schema:
-           type: object
-           properties:
-             spec:
-               type: object
-               properties:
-                 schedule:
-                   type: string
-                 target:
-                   type: string
-                 retention:
-                   type: integer
-     scope: Namespaced
-     names:
-       plural: backupjobs
-       singular: backupjob
-       kind: BackupJob
-       shortNames:
-       - bj
-   ```
-2. Verify the CRD was created:
-   ```
-   kubectl get crd backupjobs.stable.example.com
-   ```
-3. Save the CRD name to `$HOME/crd-name.txt`.
+```bash
+cdlab get crd
+```
 
-## Hint
+```bash
+cdlab refuse 'no matches for kind "Website" in version "example.com/v1"' apply -f - <<'YAML'
+apiVersion: example.com/v1
+kind: Website
+metadata:
+  name: my-blog
+spec:
+  domain: blog.example.com
+YAML
+```
 
-CRDs extend the Kubernetes API. Once created, you can use `kubectl get backupjobs` or `kubectl get bj`. See the Kubernetes docs: Custom Resources.
+`kubectl` discovery cannot map the kind to an API endpoint, so it refuses the request before it reaches storage. A timeout, permissions error, or connection error fails the refusal probe.

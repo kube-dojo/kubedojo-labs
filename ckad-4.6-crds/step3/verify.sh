@@ -1,27 +1,14 @@
 #!/bin/bash
-if id 'ubuntu' &>/dev/null; then USER_HOME='/home/ubuntu'; else USER_HOME='/root'; fi
-#!/bin/bash
-if [ ! -f $USER_HOME/daily-backup.yaml ]; then
-  echo "FAIL: $USER_HOME/daily-backup.yaml not found"
-  exit 1
-fi
-if [ ! -f $USER_HOME/backup-target.txt ]; then
-  echo "FAIL: $USER_HOME/backup-target.txt not found"
-  exit 1
-fi
-TARGET=$(cat $USER_HOME/backup-target.txt | tr -d '[:space:]')
-if [ "$TARGET" != "production-db" ]; then
-  echo "FAIL: Target should be production-db"
-  exit 1
-fi
-kubectl get backupjob weekly-backup -n crd-lab > /dev/null 2>&1
-if [ $? -eq 0 ]; then
-  echo "FAIL: weekly-backup should be deleted"
-  exit 1
-fi
-if [ ! -f $USER_HOME/bj-count.txt ]; then
-  echo "FAIL: $USER_HOME/bj-count.txt not found"
-  exit 1
-fi
-echo "PASS"
-exit 0
+fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
+
+shop=$(cdlab --request-timeout=8s get websites.example.com my-shop -o jsonpath='{.spec.domain}|{.spec.replicas}') ||
+  fail 'could not read my-shop'
+[[ $shop == 'shop.example.com|1' ]] || fail "expected my-shop domain and one replica, got [$shop]"
+blog=$(cdlab --request-timeout=8s get websites.example.com my-blog -o jsonpath='{.spec.domain}|{.spec.replicas}') ||
+  fail 'could not read my-blog'
+[[ $blog == 'blog.example.com|2' ]] || fail "expected my-blog domain and two replicas, got [$blog]"
+cdlab refuse 'application/strategic-merge-patch+json is not supported by example.com/v1, Kind=Website' \
+  --request-timeout=8s patch websites.example.com my-blog --dry-run=server \
+  -p '{"spec":{"replicas":4}}' ||
+  fail 'the live API did not return the expected strategic merge refusal'
+echo 'PASS: my-shop has one replica, my-blog has two, and the API refuses strategic merge for Websites.'

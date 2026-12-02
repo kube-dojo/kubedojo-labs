@@ -1,17 +1,11 @@
-# Disable Auto-Mounted Tokens
+# Observe an authenticated request refused by RBAC
 
-## Task
+Predict the HTTP status when `sa-reader` uses its projected token to list Pods in `sa-lab` before you grant any permissions.
 
-1. Create a pod named `no-token-pod` in `sa-lab` with image `busybox:1.36` command `sleep 3600` that:
-   - Uses the `app-sa` ServiceAccount
-   - Sets `automountServiceAccountToken: false`
-2. Verify the token is NOT mounted:
-   ```
-   kubectl exec no-token-pod -n sa-lab -- ls /var/run/secrets/kubernetes.io/serviceaccount/ 2>&1
-   ```
-   This should fail or show nothing.
-3. Save "false" to `$HOME/automount-value.txt`.
+```bash
+kd-sa-http forbidden
+```
 
-## Hint
+The command runs curl inside the Pod with the mounted token and CA certificate and reads the request namespace from the mounted file. It passes only when curl exits 22 with HTTP 403 and the Kubernetes `Forbidden` response says that `system:serviceaccount:sa-lab:dojo-reader` cannot list Pods in `sa-lab`.
 
-Set `automountServiceAccountToken: false` at the pod spec level to prevent automatic token mounting.
+Why does the error name the ServiceAccount? A 401 points to authentication. A DNS, network, TLS or timeout error gives no authorization decision. A hosted cluster with different networking, Pod admission or default RBAC grants can return a different result. If the call already succeeds, check for a broader binding before proceeding.

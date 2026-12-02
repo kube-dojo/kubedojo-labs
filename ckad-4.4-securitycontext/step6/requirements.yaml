@@ -1,0 +1,16 @@
+{
+  "requirements": [
+    {
+      "id": "restricted-refusal",
+      "outcome": "Enforce Restricted in sc-restricted and show the half-hardened Pod is refused for all three missing controls.",
+      "assertion": "Require the Restricted label and repeat the specific nonzero server dry run. Verify the candidate is absent.",
+      "negative": "negative/permissive-namespace.sh"
+    },
+    {
+      "id": "compliant-sandbox",
+      "outcome": "Admit the requested fully configured Pod and verify its process identity, effective capabilities, no_new_privs and seccomp.",
+      "assertion": "Read configured fields from the API, then require successful exec of id and a status probe for PID 1, with exact values.",
+      "negative": "negative/writable-hardened-root.sh"
+    }
+  ]
+}

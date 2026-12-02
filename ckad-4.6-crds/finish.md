@@ -1,11 +1,7 @@
-# Congratulations!
+# Review the extended API
 
-You have completed the CRDs lab. You now know how to:
+You discovered a new type, read its schema, and used it through its plural, singular, and short names. You saw the API server default a field and reject five invalid inputs. You also compared patch formats and deleted a CRD with two instances.
 
-- Create Custom Resource Definitions
-- Create and manage custom resource instances
-- Query and filter custom resources with kubectl
+Before you move on, explain what the `Established` condition proves, what fresh discovery proves, and why a CRD by itself does not reconcile anything. Name a case where a ConfigMap or built-in Kubernetes resource would suffice.
 
-## Next Lab
-
-Continue to [CKAD 5.1: Services](https://killercoda.com/kubedojo/scenario/ckad-5.1-services) to learn about Kubernetes networking.
+[Next module: Authentication, Authorization, and Admission Control](https://kube-dojo.github.io/k8s/ckad/part4-environment/module-4.7-auth-and-admission/)

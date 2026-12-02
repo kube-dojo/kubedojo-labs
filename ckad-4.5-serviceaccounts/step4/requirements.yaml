@@ -1,0 +1,22 @@
+{
+  "requirements": [
+    {
+      "id": "role-rules",
+      "outcome": "Create the pod-reader Role with exactly get, list and watch on Pods.",
+      "assertion": "The stored Role has only the required core Pods rule.",
+      "negative": "negative/write-verb.sh"
+    },
+    {
+      "id": "binding-subject",
+      "outcome": "Bind pod-reader to only the sa-lab dojo-reader ServiceAccount.",
+      "assertion": "The binding references the Role and has exactly that namespaced ServiceAccount subject.",
+      "negative": "negative/extra-subject.sh"
+    },
+    {
+      "id": "in-pod-success",
+      "outcome": "The API call from inside sa-reader returns HTTP 200.",
+      "assertion": "The checker confirms the authorization grant and replays the authenticated list with the Pod's mounted token and CA.",
+      "negative": "negative/missing-credential.sh"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "requirements": [
+    {
+      "id": "shop-default",
+      "outcome": "Store my-shop with shop.example.com and the CRD default of one replica.",
+      "assertion": "The stored my-shop domain and replica count are read from the API.",
+      "negative": "negative/shop-two-replicas.sh"
+    },
+    {
+      "id": "blog-merge-and-refusal",
+      "outcome": "Store my-blog with two replicas and its original domain after the strategic merge refusal.",
+      "assertion": "The checker reads both stored fields and independently asks the API for a server-side dry run of the unsupported patch.",
+      "negative": "negative/blog-three-replicas.sh"
+    }
+  ]
+}

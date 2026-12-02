@@ -1,0 +1,16 @@
+{
+  "requirements": [
+    {
+      "id": "root-capability-contrast",
+      "outcome": "Compare the default root capability sets, drop them all, and add only NET_BIND_SERVICE back in the third root container.",
+      "assertion": "Read the three processes' UIDs and both capability masks from /proc/1/status.",
+      "negative": "negative/different-root-capability.sh"
+    },
+    {
+      "id": "nonroot-capability-contrast",
+      "outcome": "Compare the non-root effective and bounding sets with no privilege escalation and read the privileged-port cutoff.",
+      "assertion": "Read UID 1000, effective 0, bounding 0400 and NoNewPrivs 1 from /proc/1/status. Read and validate a numeric per-Pod cutoff.",
+      "negative": "negative/escalation-allowed.sh"
+    }
+  ]
+}

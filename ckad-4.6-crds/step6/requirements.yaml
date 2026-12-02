@@ -1,0 +1,16 @@
+{
+  "requirements": [
+    {
+      "id": "backup-api-removed",
+      "outcome": "Delete the BackupPolicy CRD and wait for drill.example.com to disappear.",
+      "assertion": "A successful get finds no BackupPolicy CRD, and fresh discovery for the group is empty.",
+      "negative": "negative/backup-kept.sh"
+    },
+    {
+      "id": "website-api-removed",
+      "outcome": "Delete the Website CRD and prove that its discovery entry and old endpoint are gone.",
+      "assertion": "A successful get finds no Website CRD, fresh discovery is empty, and a raw server lookup returns NotFound.",
+      "negative": "negative/website-kept.sh"
+    }
+  ]
+}

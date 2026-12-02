@@ -1,0 +1,16 @@
+{
+  "requirements": [
+    {
+      "id": "assigned-identity",
+      "outcome": "Create dojo-reader and assign it to sa-reader.",
+      "assertion": "The ServiceAccount exists and the stored Pod names it.",
+      "negative": "negative/default-account.sh"
+    },
+    {
+      "id": "admission-projection",
+      "outcome": "Inspect the Pod's token, CA and namespace projection and its read-only mount.",
+      "assertion": "The stored volume has the default name, the three expected sources and the matching read-only mount.",
+      "negative": "negative/no-projection.sh"
+    }
+  ]
+}

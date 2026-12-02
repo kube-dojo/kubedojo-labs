@@ -1,0 +1,28 @@
+{
+  "requirements": [
+    {
+      "id": "default-identity",
+      "outcome": "Allow admission to assign the default identity to dojo-no-api.",
+      "assertion": "The stored Pod names the default ServiceAccount.",
+      "negative": "negative/custom-identity.sh"
+    },
+    {
+      "id": "pod-automount-disabled",
+      "outcome": "Disable automatic mounting at the Pod level.",
+      "assertion": "The stored Pod has automountServiceAccountToken explicitly false.",
+      "negative": "negative/account-only-opt-out.sh"
+    },
+    {
+      "id": "no-volumes",
+      "outcome": "Show that the stored Pod has no volumes.",
+      "assertion": "Reading the stored Pod succeeds and its volumes field is empty.",
+      "negative": "negative/extra-volume.sh"
+    },
+    {
+      "id": "no-token-file",
+      "outcome": "Prove the standard credential path is absent inside the container.",
+      "assertion": "A successful, bounded exec checks the path in the running Pod.",
+      "negative": "negative/unexpected-file.sh"
+    }
+  ]
+}

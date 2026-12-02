@@ -1,17 +1,37 @@
-# Set User and Group Security Contexts
+# Read process identity and the volume group
 
-## Task
+Create Pod `ids` in `sc-lab` with UID 1000, primary GID 3000, `fsGroup: 2000`, and an `emptyDir` mounted at `/data`. Predict what `id` will show and which group will own the directory and the file you create.
 
-1. Create a pod named `user-pod` in `security-lab` with image `busybox:1.36` and command `sh -c "id; sleep 3600"` that:
-   - Runs as user ID 1000 (`runAsUser: 1000`)
-   - Runs as group ID 3000 (`runAsGroup: 3000`)
-   - Has fsGroup 2000 (`fsGroup: 2000`)
-2. Verify the user by checking the pod logs:
-   ```
-   kubectl logs user-pod -n security-lab
-   ```
-3. Save the output of `id` command to `$HOME/user-id.txt`.
+```bash
+kd-sc -n sc-lab apply -f - <<'YAML'
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ids
+spec:
+  terminationGracePeriodSeconds: 5
+  securityContext:
+    runAsUser: 1000
+    runAsGroup: 3000
+    fsGroup: 2000
+  containers:
+  - name: app
+    image: busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+    command: ['sleep', '3600']
+    volumeMounts:
+    - name: data
+      mountPath: /data
+  volumes:
+  - name: data
+    emptyDir: {}
+YAML
+kd-sc -n sc-lab wait --for=condition=Ready pod/ids --timeout=90s
+kd-sc -n sc-lab exec ids -- timeout 20 id
+kd-sc -n sc-lab exec ids -- timeout 20 stat -c '%u %g %A %n' /data
+kd-sc -n sc-lab exec ids -- timeout 20 sh -c 'touch /data/probe && stat -c "%u %g %A %n" /data/probe'
+kd-sc -n sc-lab get pod ids -o jsonpath='{.status.containerStatuses[0].user.linux}{"\n"}'
+```
 
-## Hint
+Expect UID 1000, primary GID 3000 and groups 2000 and 3000, in either order. The directory appears as `0 2000 drwxrwsrwx /data`. The kubelet changes the group and sets the setgid bit, so the file appears as `1000 2000 -rw-r--r-- /data/probe`.
 
-`runAsUser` and `runAsGroup` go under `spec.securityContext` (pod level). Use `kubectl logs` to see the output of the `id` command.
+Kubernetes 1.37 with the module's runtime records the same identity under `.status.containerStatuses[0].user.linux`. If the hosted runtime leaves this field empty, use `id` as the proof. If admission refuses the Pod, read the reported policy before continuing.

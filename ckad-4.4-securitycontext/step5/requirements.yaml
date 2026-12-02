@@ -1,0 +1,16 @@
+{
+  "requirements": [
+    {
+      "id": "failed-pod-removed",
+      "outcome": "Delete the original root-refused Pod.",
+      "assertion": "Require a successful get --ignore-not-found and an empty object name.",
+      "negative": "negative/left-original-pod.sh"
+    },
+    {
+      "id": "numeric-uid-fix",
+      "outcome": "Create nonroot-ok with an explicit UID 1000 and observe the resulting process identity with no runAsGroup override.",
+      "assertion": "Read the Pod's configured SecurityContext, then check UID 1000 with a successful exec id.",
+      "negative": "negative/wrong-fixed-uid.sh"
+    }
+  ]
+}
