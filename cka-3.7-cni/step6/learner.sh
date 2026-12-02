@@ -81,5 +81,5 @@ kubectl -n cni-lab exec host-dns-clusterfirstwithhostnet -- nslookup kubernetes.
 kubectl -n cni-lab exec host-dns-clusterfirst -- grep nameserver /etc/resolv.conf
 
 # expect-exit: 0
-# expect-output: ^resolvConf: /\S+$
-sudo grep resolvConf /var/lib/kubelet/config.yaml
+# expect-output: ^(?:resolvConf: /\S+|resolvConf is not set: the kubelet reads /etc/resolv\.conf, its default)$
+sudo grep '^resolvConf:' /var/lib/kubelet/config.yaml || echo 'resolvConf is not set: the kubelet reads /etc/resolv.conf, its default'

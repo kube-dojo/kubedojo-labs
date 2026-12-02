@@ -60,9 +60,9 @@ kubectl -n cni-lab wait --for=condition=Ready pod/host-dns-clusterfirstwithhostn
 kubectl -n cni-lab exec host-dns-clusterfirstwithhostnet -- grep nameserver /etc/resolv.conf
 kubectl -n cni-lab exec host-dns-clusterfirstwithhostnet -- nslookup kubernetes.default.svc.cluster.local | grep -A1 '^Name:'
 kubectl -n cni-lab exec host-dns-clusterfirst -- grep nameserver /etc/resolv.conf
-sudo grep resolvConf /var/lib/kubelet/config.yaml
+sudo grep '^resolvConf:' /var/lib/kubelet/config.yaml || echo 'resolvConf is not set: the kubelet reads /etc/resolv.conf, its default'
 ```
 
-Expected: two `created` lines and two `condition met` lines. The `ClusterFirstWithHostNet` Pod's resolver uses the cluster DNS Service (`nameserver 10.96.0.10` on kind), and its lookup answers with the `kubernetes` Service's ClusterIP (`10.96.0.1` on kind). The `ClusterFirst` Pod shows a different `nameserver`, copied from the resolver file the kubelet reads on the node, whose path the last command prints (`resolvConf:`). With host networking, `ClusterFirst` falls back to the node's resolver configuration and cannot resolve cluster Service names; that is why `ClusterFirstWithHostNet` exists.
+Expected: two `created` lines and two `condition met` lines. The `ClusterFirstWithHostNet` Pod's resolver uses the cluster DNS Service (`nameserver 10.96.0.10` on kind), and its lookup answers with the `kubernetes` Service's ClusterIP (`10.96.0.1` on kind). The `ClusterFirst` Pod shows a different `nameserver`, copied from the resolver file the kubelet reads on the node. The last command prints that file's path from the kubelet configuration's `resolvConf:` field, or says the field is not set, in which case the kubelet reads its default, `/etc/resolv.conf`; kubeadm sets the field to the systemd-resolved file on hosts that run systemd-resolved. With host networking, `ClusterFirst` falls back to the node's resolver configuration and cannot resolve cluster Service names; that is why `ClusterFirstWithHostNet` exists.
 
 The check proves all three outcomes: `host-web-1` answers on the node's address, `host-web-2` is Pending on the port, and the `ClusterFirstWithHostNet` Pod uses cluster DNS and resolves a Service name.
