@@ -25,7 +25,15 @@ kubectl -n kube-system create configmap coredns --from-file=Corefile="$HOME/Core
   kubectl -n kube-system replace -f -
 ```
 
-Expected: `configmap/coredns replaced`. No restart is needed: the kubelet updates the mounted ConfigMap on its next sync of each Pod, and each CoreDNS Pod's `reload` plugin then picks the change up on its own timer. Allow up to about two minutes.
+Expected: `configmap/coredns replaced`. No restart is needed: the kubelet updates the mounted ConfigMap on its next sync of each Pod, and each CoreDNS Pod's `reload` plugin then picks the change up on its own timer. Both waits add up. The kubelet's periodic sync of a Pod comes every minute plus up to 30 seconds of jitter, and `reload` checks the file every 30 seconds plus or minus 7.5 seconds, so a replica can take more than two minutes to serve the change.
+
+You do not have to wait for the periodic sync. Any change to a Pod object, an annotation included, makes the kubelet sync that Pod at once, and the sync rewrites its ConfigMap volume. Annotate the CoreDNS Pods; this restarts nothing, and the `reload` plugin still does the reload:
+
+```bash
+kubectl -n kube-system annotate pods -l k8s-app=kube-dns --overwrite corefile-changed-at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+```
+
+Expected: one `pod/coredns-... annotated` line per CoreDNS Pod. From here, each replica serves the change within its next `reload` check, under a minute.
 
 **Every replica reloads on its own timer.** A lookup through the `kube-dns` Service is answered by whichever replica kube-proxy picks, so it can succeed while another replica still runs the old Corefile. Ask each replica by its own Pod IP instead:
 

@@ -15,7 +15,7 @@ diff "$HOME/Corefile.before" "$HOME/Corefile.live" && echo 'coredns ConfigMap ma
 
 Expected: `configmap/coredns replaced`, no `diff` output, and `coredns ConfigMap matches the saved Corefile`.
 
-The saved Corefile ran before your edit, so it is known to parse. That makes a restart the quick, safe way to put every replica back on it at once, instead of waiting up to two minutes for each replica's own reload:
+The saved Corefile ran before your edit, so it is known to parse. That makes a restart the quick, safe way to put every replica back on it at once, instead of waiting for each replica's own reload, which can take more than two minutes:
 
 ```bash
 kubectl -n kube-system rollout restart deployment/coredns
