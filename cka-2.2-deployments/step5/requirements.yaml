@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "progress-deadline-exceeded",
+      "outcome": "Patch an unpullable image with the change cause 'Intentionally unpullable image' and a 25-second progress deadline, so the controller marks the rollout ProgressDeadlineExceeded while old Pods stay available.",
+      "assertion": "Read the Progressing condition without waiting and require False with ProgressDeadlineExceeded, require the bad ReplicaSet's Pods to wait on ErrImagePull or ImagePullBackOff, then read the deadline, image, change cause and at least 4 available replicas.",
+      "negative": "negative/default-deadline.sh"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "revision-one-restored",
+      "outcome": "Undo to revision 1 by number, so the original nginx 1.30.8 template without WORKLOAD_MODE runs five available Pods.",
+      "assertion": "Read the template image and environment and the rollout's generation and counts, then require the revision-1 ReplicaSet to be the one with five replicas, renumbered 6 with revision-history 1.",
+      "negative": "negative/previous-revision.sh"
+    }
+  ]
+}

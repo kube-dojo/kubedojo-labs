@@ -1,22 +1,17 @@
 #!/bin/bash
-if id 'ubuntu' &>/dev/null; then USER_HOME='/home/ubuntu'; else USER_HOME='/root'; fi
-#!/bin/bash
-POD_JSON=$(kubectl get pod resource-pod -n practice -o json 2>/dev/null)
-if [ $? -ne 0 ]; then
-  echo "FAIL: Pod resource-pod not found"
-  exit 1
-fi
+fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 
-CPU_REQ=$(echo "$POD_JSON" | jq -r '.spec.containers[0].resources.requests.cpu')
-MEM_REQ=$(echo "$POD_JSON" | jq -r '.spec.containers[0].resources.requests.memory')
-CPU_LIM=$(echo "$POD_JSON" | jq -r '.spec.containers[0].resources.limits.cpu')
-MEM_LIM=$(echo "$POD_JSON" | jq -r '.spec.containers[0].resources.limits.memory')
+# The sidecar reads the file web writes, through the shared logs volume.
+log=$(kd-pod exec webapp -c log-reader -- timeout 20 cat /logs/access.log 2>&1) ||
+  fail "cannot read /logs/access.log in the log-reader sidecar: $log"
+# nginx's combined format starts with the client address. Probe lines ask for /ready.html.
+counts=$(awk 'index($0, "\"GET / HTTP/1.1\" 200") { if ($1 == "127.0.0.1") loop++; else net++ }
+  END { printf "%d %d", loop, net }' <<<"$log")
+read -r loopback network <<<"$counts"
+(( loopback >= 1 )) || fail "the sidecar's log has no GET / answered 200 over localhost (127.0.0.1)"
+(( network >= 1 )) || fail "the sidecar's log has no GET / answered 200 from another Pod over the Pod network"
 
-if [ "$CPU_REQ" = "100m" ] && [ "$MEM_REQ" = "64Mi" ] && [ "$CPU_LIM" = "200m" ] && [ "$MEM_LIM" = "128Mi" ]; then
-  echo "PASS: Pod has correct resource requests and limits"
-  exit 0
-else
-  echo "FAIL: Resource values are incorrect. Expected 100m/64Mi/200m/128Mi."
-  echo "Found: $CPU_REQ / $MEM_REQ / $CPU_LIM / $MEM_LIM"
-  exit 1
-fi
+kind=$(kd-pod exec webapp -c web -- timeout 20 sh -c 'if test -L /var/log/nginx/access.log; then echo link; elif test -f /var/log/nginx/access.log; then echo file; else echo missing; fi' 2>&1) ||
+  fail "cannot inspect /var/log/nginx/access.log in web: $kind"
+[[ $kind == file ]] || fail "web's /var/log/nginx/access.log is a $kind, not a regular file on the shared volume"
+echo "PASS: the sidecar reads web's access log, with $loopback localhost and $network Pod-network requests for /."

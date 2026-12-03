@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "three-replicas",
+      "outcome": "Create Deployment webapp with nginx 1.30.8 and three replicas, rolled out with three available Pods.",
+      "assertion": "Count the Ready Pods labelled app=webapp, then read the Deployment's replicas, image and updated and available counts.",
+      "negative": "negative/default-replicas.sh"
+    }
+  ]
+}

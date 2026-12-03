@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "image-and-change-cause",
+      "outcome": "One strategic merge patch sets the change-cause annotation 'Switch NGINX image' and the nginx 1.31.10 image; revision 2 rolls out five available Pods and the revision-1 ReplicaSet scales to zero.",
+      "assertion": "Read the Deployment's change-cause, template image and counts, then the ReplicaSets by revision (revision 1 at 0 replicas, revision 2 with 5 available), then count five Ready Pods carrying the new ReplicaSet's pod-template-hash.",
+      "negative": "negative/no-change-cause.sh"
+    }
+  ]
+}

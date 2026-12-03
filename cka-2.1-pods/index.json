@@ -1,9 +1,8 @@
 {
-  "title": "Pods \u2014 Multi-container Patterns & Troubleshooting",
-  "description": "Master multi-container pods, init containers, resource management, and pod troubleshooting for the CKA exam.",
-  "backend": {
-    "imageid": "kubernetes-kubeadm-1node"
-  },
+  "title": "CKA 2.1 · Pods",
+  "description": "Build a Pod with an init container, a native sidecar and a probed web container, prove its start order, readiness, shared log and immutable fields from status, delete it within its grace period, and run three troubleshooting drills on a Kubernetes cluster.",
+  "difficulty": "Intermediate",
+  "time": "40 minutes",
   "details": {
     "intro": {
       "text": "intro.md",
@@ -11,29 +10,59 @@
     },
     "steps": [
       {
-        "title": "Multi-container pods",
+        "title": "Create the Pod and prove the start order",
         "text": "step1/text.md",
-        "verify": "step1/verify.sh"
+        "verify": "step1/verify.sh",
+        "class": "change"
       },
       {
-        "title": "Init containers",
+        "title": "Read the readiness effect from the Pod's conditions",
         "text": "step2/text.md",
-        "verify": "step2/verify.sh"
+        "verify": "step2/verify.sh",
+        "class": "change"
       },
       {
-        "title": "Pod resource requests and limits",
+        "title": "Prove the sidecar reads the web container's log",
         "text": "step3/text.md",
-        "verify": "step3/verify.sh"
+        "verify": "step3/verify.sh",
+        "class": "change"
       },
       {
-        "title": "Pod troubleshooting",
+        "title": "Watch the API server refuse an immutable change",
         "text": "step4/text.md",
-        "verify": "step4/verify.sh"
+        "verify": "step4/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "Delete the Pod and watch the grace period",
+        "text": "step5/text.md",
+        "verify": "step5/verify.sh",
+        "class": "delete"
+      },
+      {
+        "title": "Drill A: a crash loop",
+        "text": "step6/text.md",
+        "verify": "step6/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "Drill B: a bad image tag, fixed in place",
+        "text": "step7/text.md",
+        "verify": "step7/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "Drill C: generate, review and apply a manifest",
+        "text": "step8/text.md",
+        "verify": "step8/verify.sh",
+        "class": "change"
       }
     ],
     "finish": {
       "text": "finish.md"
     }
   },
-  "time": "40 minutes"
+  "backend": {
+    "imageid": "kubernetes-kubeadm-1node"
+  }
 }

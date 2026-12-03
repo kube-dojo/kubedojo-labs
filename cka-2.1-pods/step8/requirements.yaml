@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "applied-generated-manifest",
+      "outcome": "Generate quick's manifest with --dry-run=client -o yaml into a file, review it, and create the Pod by applying that file, so the Pod runs with labels app=web,env=test, port 80, MODE=drill and restartPolicy Always.",
+      "assertion": "Require the manifest file, read quick's Ready condition, labels, port, environment and restartPolicy, require the last-applied annotation, and require kubectl diff of the file against the live Pod to exit 0.",
+      "negative": "negative/created-without-manifest.sh"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "requirements": [
+    {
+      "id": "native-sidecar-order",
+      "outcome": "init-setup writes the page and completes, then log-reader runs as a native sidecar (an init container with restartPolicy Always), then web starts, in that order.",
+      "assertion": "Read init-setup's terminated exit code, reason and finishedAt, log-reader's started flag and startedAt from initContainerStatuses, and web's startedAt; require the order, the page content inside web, and the stored container layout.",
+      "negative": "negative/sidecar-as-regular-container.sh"
+    },
+    {
+      "id": "web-configuration",
+      "outcome": "web has a readiness probe for /ready.html on port 80 and a 5-second preStop sleep inside a 20-second grace period, with the shared and logs volumes mounted.",
+      "assertion": "Read terminationGracePeriodSeconds, the readiness probe path and port, the preStop sleep seconds and the mount paths from the stored Pod.",
+      "negative": "negative/no-prestop-hook.sh"
+    }
+  ]
+}

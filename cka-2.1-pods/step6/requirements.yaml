@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "crash-loop-exit-code",
+      "outcome": "Run failing with kubectl run's default restartPolicy Always, so the kubelet restarts it and the previous instance's exit code 1 is recorded in lastState.",
+      "assertion": "Read lastState.terminated.exitCode, restartCount and the stored restartPolicy, and require 1, at least 1 and Always.",
+      "negative": "negative/never-restarted.sh"
+    }
+  ]
+}

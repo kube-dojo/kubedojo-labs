@@ -1,16 +1,11 @@
-## Lab Complete
+# Review the evidence
 
-Great work! You've completed the Deployments lab.
+You proved the Deployment, ReplicaSet and Pod chain from owner UIDs, scaled without a new ReplicaSet, rolled out a second image with a recorded change cause, read a progress deadline from the Deployment's `Progressing` condition, undid it, batched two template changes into one rollout, and restored a chosen revision. The drills switched a Deployment to `Recreate` and scaled another to zero and back.
 
-### What You Learned
+The module's last drill ends with `dlab delete deployment scale-test`. The last step here leaves `scale-test` in place so its check can read it; the platform discards the cluster.
 
-- How to configure rolling update strategies with maxSurge and maxUnavailable
-- How to inspect rollout history and track revisions
-- How to rollback to a specific revision using `kubectl rollout undo`
-- How to pause and resume deployments for batched changes
+## Learner check
 
-### Next Steps
+Before you move on, explain why you would schedule a downtime window for a `Recreate` rollout even when its final state looks healthy, and why `rollout history` lost revision 1 after you restored it.
 
-- **Next lab**: [DaemonSets & StatefulSets](https://killercoda.com/kubedojo/scenario/cka-2.3-daemonsets-statefulsets)
-- **Theory**: [Read the full module](https://kube-dojo.github.io/k8s/cka/part2-workloads-scheduling/module-2.2-deployments/) on KubeDojo
-- **Track progress**: Mark this lab complete on your [KubeDojo dashboard](https://kube-dojo.github.io/)
+Continue to [CKA 2.3: DaemonSets and StatefulSets](https://killercoda.com/kubedojo/scenario/cka-2.3-daemonsets-statefulsets).

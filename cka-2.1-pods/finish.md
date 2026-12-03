@@ -1,16 +1,11 @@
-## Lab Complete
+# Review the evidence
 
-Great work! You've completed the Pods lab.
+You proved a Pod's start order from the timestamps the kubelet recorded, watched a readiness failure keep the Pod out of service without restarting anything, read a shared log file from a sidecar, watched the API server refuse a change to an immutable field, and timed a deletion that a `preStop` hook held open. The drills read an exit code from the container status, fixed an image in place, and applied a generated manifest.
 
-### What You Learned
+The module's Drill C ends with `podlab delete -f "$PODLAB_DIR/quick.yaml"` and removes the manifest. The last step here leaves `quick` and `~/quick.yaml` in place so its check can read them; the platform discards the cluster.
 
-- How to create multi-container pods with shared volumes (sidecar pattern)
-- How init containers control pod startup ordering
-- How to configure CPU and memory requests and limits
-- How to diagnose and fix CrashLoopBackOff and ImagePullBackOff errors
+## Learner check
 
-### Next Steps
+Before you move on, explain why `kubectl set image` worked on a bare Pod when the environment patch did not, and name the two ways to give a running workload a new environment variable.
 
-- **Next lab**: [Deployments — Rolling Updates & Rollbacks](https://killercoda.com/kubedojo/scenario/cka-2.2-deployments)
-- **Theory**: [Read the full module](https://kube-dojo.github.io/k8s/cka/part2-workloads-scheduling/module-2.1-pods/) on KubeDojo
-- **Track progress**: Mark this lab complete on your [KubeDojo dashboard](https://kube-dojo.github.io/)
+Continue to [CKA 2.2: Deployments](https://killercoda.com/kubedojo/scenario/cka-2.2-deployments).

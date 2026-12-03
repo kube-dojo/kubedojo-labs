@@ -1,25 +1,18 @@
 #!/bin/bash
-if id 'ubuntu' &>/dev/null; then USER_HOME='/home/ubuntu'; else USER_HOME='/root'; fi
-#!/bin/bash
-# 1. Check if pod is running
-STATUS=$(kubectl get pod init-pod -n practice -o jsonpath='{.status.phase}' 2>/dev/null)
-if [ "$STATUS" != "Running" ]; then
-  echo "FAIL: Pod init-pod is not Running. Current status: $STATUS"
-  exit 1
-fi
+fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 
-# 2. Check if Service exists
-if ! kubectl get svc myservice -n practice >/dev/null 2>&1; then
-  echo "FAIL: Service 'myservice' not found. The pod needs it to finish init."
-  exit 1
-fi
+# Read the current state without waiting: before the step the Pod is not Ready.
+ready=$(kd-pod get pod webapp -o 'jsonpath={.status.conditions[?(@.type=="Ready")].status}|{.status.containerStatuses[?(@.name=="web")].ready}|{.status.containerStatuses[?(@.name=="web")].restartCount}' 2>&1) ||
+  fail "cannot read the conditions of Pod webapp: $ready"
+[[ $ready == 'True|true|0' ]] ||
+  fail "expected the Ready condition True, web ready and 0 restarts of web (Ready|web ready|restarts), got $ready"
 
-# 3. Check for init container success
-READY=$(kubectl get pod init-pod -n practice -o jsonpath='{.status.initContainerStatuses[0].ready}')
-if [ "$READY" = "true" ]; then
-  echo "PASS: init-pod is running and dependency was met"
-  exit 0
-else
-  echo "FAIL: Init container did not complete successfully"
-  exit 1
-fi
+# The probe's answer, fetched over the Pod's localhost from the sidecar.
+probe=$(kd-pod exec webapp -c log-reader -- timeout 20 wget -qO- http://127.0.0.1/ready.html 2>&1) ||
+  fail "GET /ready.html from the sidecar failed: $probe"
+[[ $probe == ok ]] || fail "/ready.html returned '$probe', not ok"
+
+stored=$(kd-pod get pod webapp -o 'jsonpath={.spec.containers[0].readinessProbe.httpGet.path}' 2>&1) ||
+  fail "cannot read the readiness probe of web: $stored"
+[[ $stored == /ready.html ]] || fail "the readiness probe asks for $stored, not /ready.html"
+echo 'PASS: /ready.html answers ok, webapp is Ready and web never restarted.'

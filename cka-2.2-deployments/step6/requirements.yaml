@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "deadline-restored-and-undone",
+      "outcome": "Restore the 600-second progress deadline, then undo to the previous template, so nginx 1.31.10 runs five available Pods as revision 4 and the failed revision 3 stays in history at zero replicas.",
+      "assertion": "Read the Progressing condition (True, NewReplicaSetAvailable), the template image and counts, the ReplicaSets by revision (1 and 3 at zero, 4 with the update image at five), then the stored deadline of 600.",
+      "negative": "negative/deadline-kept.sh"
+    }
+  ]
+}

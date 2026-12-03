@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "image-fixed-in-place",
+      "outcome": "Fix the bad image tag on the existing Pod broken with kubectl set image, an update a Pod allows, so the same Pod becomes Ready.",
+      "assertion": "Read broken's UID, Ready condition and image, then require a kubelet Failed event for that UID that failed to pull nginx:1.30.8-does-not-exist.",
+      "negative": "negative/recreated-with-good-image.sh"
+    }
+  ]
+}

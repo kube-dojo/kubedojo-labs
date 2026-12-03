@@ -1,13 +1,17 @@
 #!/bin/bash
-if id 'ubuntu' &>/dev/null; then USER_HOME='/home/ubuntu'; else USER_HOME='/root'; fi
-#!/bin/bash
-STATUS=$(kubectl get pod broken-pod -n practice -o jsonpath='{.status.phase}' 2>/dev/null)
-IMAGE=$(kubectl get pod broken-pod -n practice -o jsonpath='{.spec.containers[0].image}' 2>/dev/null)
+fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 
-if [ "$STATUS" = "Running" ] && [ "$IMAGE" = "nginx:1.25" ]; then
-  echo "PASS: broken-pod is fixed and running"
-  exit 0
-else
-  echo "FAIL: broken-pod status: $STATUS, image: $IMAGE. Expected Running with nginx:1.25"
-  exit 1
-fi
+tier=$(kd-pod get pod webapp -o 'jsonpath={.metadata.labels.tier}' 2>&1) ||
+  fail "cannot read the labels of Pod webapp: $tier"
+[[ $tier == frontend ]] || fail "Pod webapp has tier='$tier', not tier=frontend"
+
+# Repeat the refused patch as a server-side dry run: the API server must still
+# refuse it for the immutable-field reason, and must store nothing.
+kd-must-fail 'spec: Forbidden: pod updates may not change fields other than' \
+  kd-pod patch pod webapp --dry-run=server --type=json \
+  -p '[{"op":"add","path":"/spec/containers/0/env","value":[{"name":"MODE","value":"debug"}]}]' >/dev/null ||
+  fail 'the environment patch was not refused with "spec: Forbidden: pod updates may not change fields other than"'
+env=$(kd-pod get pod webapp -o 'jsonpath={.spec.containers[0].env}' 2>&1) ||
+  fail "cannot read the environment of web: $env"
+[[ -z $env ]] || fail "web has a stored environment, so a refused change was stored: $env"
+echo 'PASS: webapp carries tier=frontend, and its container environment stays immutable.'

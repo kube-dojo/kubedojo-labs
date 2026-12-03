@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "webapp-deleted",
+      "outcome": "Delete webapp; it is removed once the preStop sleep and the containers' shutdown have finished inside the grace period.",
+      "assertion": "Read Pod webapp with --ignore-not-found and require that it no longer exists, keeping a read failure distinct from absence.",
+      "negative": "negative/server-dry-run-delete.sh"
+    }
+  ]
+}

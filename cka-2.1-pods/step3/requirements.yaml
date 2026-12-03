@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "both-network-paths",
+      "outcome": "Send one request for / over the Pod's localhost from the sidecar and one over the Pod network from the client Pod, so both appear in the access log the sidecar reads.",
+      "assertion": "Read /logs/access.log inside log-reader and require a GET / answered 200 from 127.0.0.1 and one from another address; require web's access.log to be a regular file, not the image's link to standard output.",
+      "negative": "negative/loopback-only.sh"
+    }
+  ]
+}
