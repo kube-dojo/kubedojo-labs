@@ -3,13 +3,13 @@
     {
       "id": "file-mode",
       "outcome": "Mount app-secret at /secrets with defaultMode 0400, so the real files under ..data have mode 400.",
-      "assertion": "Read the stored defaultMode, then stat both files under /secrets/..data inside the container and require 400 and owner root.",
+      "assertion": "Stat both files under /secrets/..data inside the container and require mode 400 and owner root, then read the stored defaultMode.",
       "negative": "negative/default-mode.sh"
     },
     {
       "id": "read-only-mount",
       "outcome": "Mount the volume read-only, so /secrets is a read-only tmpfs that holds the Secret's value and a write is refused.",
-      "assertion": "Read the stored mount's readOnly flag, the /proc/mounts entry, and the file content compared with the decoded Secret, then require the write to fail with Read-only file system.",
+      "assertion": "Read the /proc/mounts entry, compare the file content with the decoded Secret and require the write to fail with Read-only file system. The kubelet mounts Secret volumes read-only regardless, so the stored readOnly flag is read last to show the requested mount.",
       "negative": "negative/writable-mount-requested.sh"
     }
   ]

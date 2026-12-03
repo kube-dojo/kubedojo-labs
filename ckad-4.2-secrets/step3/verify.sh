@@ -16,10 +16,7 @@ in_pod() {
   printf '%s' "$output"
 }
 
-refs=$(kd-sec get pod secret-env -o 'jsonpath={.spec.containers[0].env[?(@.name=="API_KEY")].valueFrom.secretKeyRef.name}|{.spec.containers[0].env[?(@.name=="API_KEY")].valueFrom.secretKeyRef.key}|{.spec.containers[0].envFrom[*].prefix}|{.spec.containers[0].envFrom[*].secretRef.name}' 2>&1) ||
-  fail "cannot read the Secret references of Pod secret-env: $refs"
-[[ $refs == 'app-secret|api-key|APP_|app-secret' ]] ||
-  fail "expected API_KEY from app-secret key api-key and one envFrom of app-secret with prefix APP_, got $refs"
+# Behaviour first: what the process receives. The stored references come last.
 ready=$(kd-sec wait --for=condition=Ready pod/secret-env --timeout=30s 2>&1) ||
   fail "Pod secret-env is not Ready: $ready"
 names=$(kd-sec exec secret-env -- timeout 20 sh -c 'env | cut -d= -f1 | grep -E "^(API_KEY|APP_)" | sort' 2>&1) ||
@@ -36,4 +33,8 @@ for pair in API_KEY:api-key APP_api-key:api-key APP_db-password:db-password; do
   [[ $key == db-password ]] && want=$db_password
   [[ $value == "$want" ]] || fail "$variable in secret-env does not equal the $key value of app-secret"
 done
+refs=$(kd-sec get pod secret-env -o 'jsonpath={.spec.containers[0].env[?(@.name=="API_KEY")].valueFrom.secretKeyRef.name}|{.spec.containers[0].env[?(@.name=="API_KEY")].valueFrom.secretKeyRef.key}|{.spec.containers[0].envFrom[*].prefix}|{.spec.containers[0].envFrom[*].secretRef.name}' 2>&1) ||
+  fail "cannot read the Secret references of Pod secret-env: $refs"
+[[ $refs == 'app-secret|api-key|APP_|app-secret' ]] ||
+  fail "expected API_KEY from app-secret key api-key and one envFrom of app-secret with prefix APP_, got $refs"
 echo 'PASS: secret-env receives API_KEY and both prefixed keys from app-secret.'
