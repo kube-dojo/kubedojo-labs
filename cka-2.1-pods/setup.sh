@@ -1,34 +1,40 @@
 #!/bin/bash
-# Setup script — runs before user starts
+set -euo pipefail
 
-# Wait for cluster to be ready
-kubectl wait --for=condition=Ready node --all --timeout=120s 2>/dev/null
+kubectl --request-timeout=95s wait --for=condition=Ready node --all --timeout=90s
 
+cat > /usr/local/bin/kd-pod <<'EOF'
+#!/bin/bash
+exec timeout 110 kubectl --namespace pod-lab "$@"
+EOF
 
-# Set up aliases
-_seed_k_bashrc() {
-  local home line
-  for home in /root /home/ubuntu; do
-    [ -d "$home" ] || continue
-    touch "$home/.bashrc"
-    for line in "$@"; do
-      grep -qxF "$line" "$home/.bashrc" 2>/dev/null || echo "$line" >> "$home/.bashrc"
-    done
-  done
-}
-_seed_k_bashrc \
-  'alias k=kubectl' \
-  'source <(kubectl completion bash)' \
-  'complete -o default -F __start_kubectl k'
-# Create practice namespace
-kubectl create namespace practice --dry-run=client -o yaml | kubectl apply -f -
-
-# Pre-create broken pod for step 4
-kubectl run broken-pod --image=ngnix:latets -n practice 2>/dev/null || true
-
-echo "Kubernetes cluster ready."
-
-
-if [ -d /home/ubuntu ]; then
-  chown -R ubuntu:ubuntu /home/ubuntu/ 2>/dev/null || true
+# The module's matched-refusal helper: a refusal counts only when the command
+# fails and its output names the expected reason.
+cat > /usr/local/bin/kd-must-fail <<'EOF'
+#!/bin/bash
+if (( $# < 2 )) || [[ -z $1 ]]; then
+  echo 'Usage: kd-must-fail TEXT COMMAND...' >&2
+  exit 2
 fi
+expected=$1
+shift
+status=0
+output=$("$@" 2>&1) || status=$?
+if (( status == 0 )); then
+  printf 'UNEXPECTED: the command succeeded:\n%s\n' "$output" >&2
+  exit 1
+fi
+if [[ $output != *"$expected"* ]]; then
+  printf 'UNEXPECTED: the command failed with exit %s without "%s":\n%s\n' "$status" "$expected" "$output" >&2
+  exit 1
+fi
+printf 'Failed as expected: %s\n' "$output"
+EOF
+
+chmod 0755 /usr/local/bin/kd-pod /usr/local/bin/kd-must-fail
+
+kubectl --request-timeout=10s create namespace pod-lab --dry-run=client -o yaml |
+  kubectl --request-timeout=10s apply -f -
+# Pods are refused until the namespace's default ServiceAccount exists.
+kubectl --request-timeout=65s --namespace pod-lab wait --for=create serviceaccount/default --timeout=60s
+echo 'Lab ready. Use the pod-lab namespace through kd-pod.'

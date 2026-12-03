@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "five-replicas-same-replicaset",
+      "outcome": "Scale webapp to five replicas; the same ReplicaSet scales and five Pods are available.",
+      "assertion": "Count five Ready Pods, read the Deployment's replicas and updated and available counts, and require exactly one ReplicaSet, revision 1, with 5 replicas.",
+      "negative": "negative/four-replicas.sh"
+    }
+  ]
+}

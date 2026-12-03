@@ -1,28 +1,17 @@
 #!/bin/bash
-if id 'ubuntu' &>/dev/null; then USER_HOME='/home/ubuntu'; else USER_HOME='/root'; fi
-#!/bin/bash
-DEP=$(kubectl get deployment web-deploy -n practice -o json 2>/dev/null)
-if [ $? -ne 0 ]; then
-  echo "FAIL: Deployment web-deploy not found"
-  exit 1
-fi
+fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
+initial=nginx:1.30.8@sha256:755983e0e0e568e4c86297cc91485d7a6f9fb73e42d8a19cdba3eac9e8b8cfc9
 
-# Verify strategy
-STRATEGY=$(echo "$DEP" | jq -r '.spec.strategy.type')
-SURGE=$(echo "$DEP" | jq -r '.spec.strategy.rollingUpdate.maxSurge')
-UNAVAIL=$(echo "$DEP" | jq -r '.spec.strategy.rollingUpdate.maxUnavailable')
+found=$(kd-deploy get deployment webapp --ignore-not-found -o name 2>&1) || fail "cannot read Deployment webapp: $found"
+[[ $found == deployment.apps/webapp ]] || fail 'Deployment webapp does not exist in deploy-lab'
 
-if [ "$STRATEGY" = "RollingUpdate" ] && [ "$SURGE" = "1" ] && [ "$UNAVAIL" = "0" ]; then
-  # Check if at least 3 replicas are available
-  AVAIL=$(echo "$DEP" | jq -r '.status.availableReplicas')
-  if [ "$AVAIL" -ge 3 ]; then
-    echo "PASS: Deployment strategy and availability verified"
-    exit 0
-  else
-    echo "FAIL: Waiting for replicas to be available (found $AVAIL)"
-    exit 1
-  fi
-else
-  echo "FAIL: Strategy parameters mismatch. Expected RollingUpdate, Surge: 1, Unavail: 0"
-  exit 1
-fi
+# Count the Pods that are actually Ready, not only the controller's summary.
+ready=$(kd-deploy get pods -l app=webapp -o 'jsonpath={range .items[*]}{.status.conditions[?(@.type=="Ready")].status}{" "}{end}' 2>&1) ||
+  fail "cannot read the Pods of webapp: $ready"
+[[ $ready == 'True True True ' ]] || fail "expected three Ready Pods labelled app=webapp, got Ready states: ${ready:-none}"
+
+state=$(kd-deploy get deployment webapp -o 'jsonpath={.spec.replicas}|{.spec.template.spec.containers[0].image}|{.status.updatedReplicas}|{.status.availableReplicas}' 2>&1) ||
+  fail "cannot read Deployment webapp: $state"
+[[ $state == "3|$initial|3|3" ]] ||
+  fail "expected 3 replicas of $initial, all updated and available (replicas|image|updated|available), got $state"
+echo 'PASS: webapp runs three available replicas of nginx 1.30.8.'

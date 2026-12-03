@@ -1,36 +1,17 @@
-## Rolling Update Strategy
+# Create a Deployment
 
-Rolling updates allow you to update pods gradually, controlling how many can be unavailable or exceed the desired count during the update.
+Start three replicas of NGINX. Its default HTTP server gives both versions the same workload to run.
 
-### Task
-
-1. Create a deployment named `web-deploy` in the `practice` namespace with:
-   - Image: `nginx:1.24`
-   - Replicas: `3`
-   - Strategy: `RollingUpdate` with `maxSurge: 1` and `maxUnavailable: 0`
-
-2. Once the deployment is ready, update the image to `nginx:1.25`:
-   ```bash
-   kubectl set image deployment/web-deploy nginx=nginx:1.25 -n practice
-   ```
-
-3. Watch the rollout:
-   ```bash
-   kubectl rollout status deployment/web-deploy -n practice
-   ```
-
-<details>
-<summary>Hint: Deployment strategy spec</summary>
-
-```yaml
-spec:
-  replicas: 3
-  strategy:
-    type: RollingUpdate
-    rollingUpdate:
-      maxSurge: 1
-      maxUnavailable: 0
+```bash
+kd-deploy create deployment webapp --image=nginx:1.30.8@sha256:755983e0e0e568e4c86297cc91485d7a6f9fb73e42d8a19cdba3eac9e8b8cfc9 --replicas=3
+kd-deploy rollout status deployment/webapp --timeout=90s
+available=$(kd-deploy get deployment webapp -o jsonpath='{.status.availableReplicas}') &&
+  [[ $available == 3 ]] &&
+  kd-deploy get deployment webapp
 ```
 
-The `maxUnavailable: 0` ensures zero downtime — a new pod must be ready before an old one is terminated.
-</details>
+Expect `deployment.apps/webapp created`, `deployment "webapp" successfully rolled out` and three available replicas: `get deployment` shows READY `3/3`, UP-TO-DATE `3` and AVAILABLE `3`. The first rollout pulls the image from Docker Hub, which this lab did not verify on the hosted backend; if Pods stay in `ImagePullBackOff`, read `kd-deploy describe pods -l app=webapp`.
+
+The check counts the Ready Pods labelled `app=webapp` and reads the Deployment's replicas, image and updated and available counts.
+
+Ask which controller created the Pods before you read the next step.

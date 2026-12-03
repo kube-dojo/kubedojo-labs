@@ -1,35 +1,25 @@
-## Pod Troubleshooting
+# Watch the API server refuse an immutable change
 
-A broken pod named `broken-pod` has been created in the `practice` namespace but it is not running.
-
-### Task
-
-1. Investigate why `broken-pod` is not running:
-   ```bash
-   kubectl get pod broken-pod -n practice
-   kubectl describe pod broken-pod -n practice
-   ```
-2. Identify the problem (hint: check the image name)
-3. Fix the pod by updating the image to `nginx:1.25`
-4. Verify the pod reaches `Running` state
+Try to add an environment variable to the running `web` container with a JSON patch, prove nothing changed, then make an allowed change: a label. Predict which component refuses the patch and whether the label succeeds.
 
 ```bash
-# Useful troubleshooting commands
-kubectl get events -n practice --sort-by='.lastTimestamp'
-kubectl logs broken-pod -n practice
+kd-must-fail 'spec: Forbidden: pod updates may not change fields other than' \
+  kd-pod patch pod webapp --type=json -p '[{"op":"add","path":"/spec/containers/0/env","value":[{"name":"MODE","value":"debug"}]}]'
+if ! env=$(kd-pod get pod webapp -o jsonpath='{.spec.containers[0].env}'); then
+  echo 'UNEXPECTED: reading the pod failed, so nothing is proven.' >&2
+  false
+elif [[ -n $env ]]; then
+  echo "UNEXPECTED: env was stored: $env" >&2
+  false
+else
+  echo 'The refused patch stored nothing.'
+fi
+kd-pod label pod webapp tier=frontend
+kd-pod get pod webapp -L tier
 ```
 
-<details>
-<summary>Hint: How to fix the image</summary>
+Expect `Failed as expected:` followed by `The Pod "webapp" is invalid: spec: Forbidden: pod updates may not change fields other than` and the list of updatable fields (container and init-container images, `activeDeadlineSeconds`, additions to `tolerations`, and the `terminationGracePeriodSeconds` case), then a diff of the change it refused. `kd-must-fail` requires that text, so the refusal is the normal path; an `UNEXPECTED:` line means the patch was accepted or refused for another reason, for example by an admission plugin on the hosted backend that this lab did not verify. The next line reads `The refused patch stored nothing.` The label is metadata, so `pod/webapp labeled` follows, and `get pod -L tier` shows a TIER column with `frontend`. Drill B changes an image in place, the other kind of allowed update.
 
-You cannot directly edit the image of a running pod. Delete and recreate it, or use:
+The check reads the `tier` label, repeats the environment patch as a server-side dry run that must be refused with the same reason, and reads the stored environment.
 
-```bash
-kubectl get pod broken-pod -n practice -o yaml > /tmp/fix.yaml
-# Edit the image in fix.yaml
-kubectl delete pod broken-pod -n practice
-kubectl apply -f /tmp/fix.yaml
-```
-
-Or use `kubectl set image` if it is managed by a controller (not applicable for standalone pods).
-</details>
+Explain why the label succeeded and the environment variable did not, and name the two ways to give a running workload a new environment variable.

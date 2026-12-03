@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "recreate-strategy",
+      "outcome": "Apply the generated recreate-demo manifest, switch it to Recreate with the rollingUpdate settings cleared, and roll out nginx 1.31.10, so the old Pods stop before the new ones start.",
+      "assertion": "Require a ScalingReplicaSet event that scaled the old ReplicaSet from 2 straight to 0, then read the stored strategy and rollingUpdate, the image and counts, the two ReplicaSets by revision, and the last-applied annotation.",
+      "negative": "negative/rolling-update-kept.sh"
+    }
+  ]
+}

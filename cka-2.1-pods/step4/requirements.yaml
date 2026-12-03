@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "label-tier-frontend",
+      "outcome": "After the refused environment patch stores nothing, add the metadata label tier=frontend, which a Pod update may change.",
+      "assertion": "Read the tier label; repeat the environment patch as a server-side dry run that kd-must-fail requires to be refused with the immutable-field reason, and require an empty stored environment.",
+      "negative": "negative/wrong-tier.sh"
+    }
+  ]
+}

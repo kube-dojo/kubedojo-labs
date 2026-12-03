@@ -1,9 +1,8 @@
 {
-  "title": "Deployments \u2014 Rolling Updates & Rollbacks",
-  "description": "Master rolling update strategies, deployment history, rollbacks, and paused deployments for the CKA exam.",
-  "backend": {
-    "imageid": "kubernetes-kubeadm-1node"
-  },
+  "title": "CKA 2.2 · Deployments",
+  "description": "Create, scale and roll out a Deployment, prove its ownership chain, diagnose a progress deadline, undo, batch template changes, target a revision, and drill the Recreate strategy and scaling to zero on a Kubernetes cluster.",
+  "difficulty": "Intermediate",
+  "time": "40 minutes",
   "details": {
     "intro": {
       "text": "intro.md",
@@ -11,29 +10,70 @@
     },
     "steps": [
       {
-        "title": "Rolling update strategy",
+        "title": "Create a Deployment",
         "text": "step1/text.md",
-        "verify": "step1/verify.sh"
+        "verify": "step1/verify.sh",
+        "class": "change"
       },
       {
-        "title": "Deployment history",
+        "title": "Verify the ownership chain",
         "text": "step2/text.md",
-        "verify": "step2/verify.sh"
+        "class": "observe"
       },
       {
-        "title": "Rollback to specific revision",
+        "title": "Scale the Deployment",
         "text": "step3/text.md",
-        "verify": "step3/verify.sh"
+        "verify": "step3/verify.sh",
+        "class": "change"
       },
       {
-        "title": "Paused deployments",
+        "title": "Roll out a second image",
         "text": "step4/text.md",
-        "verify": "step4/verify.sh"
+        "verify": "step4/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "Diagnose a progress deadline",
+        "text": "step5/text.md",
+        "verify": "step5/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "Restore the deadline and undo",
+        "text": "step6/text.md",
+        "verify": "step6/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "Batch two template changes",
+        "text": "step7/text.md",
+        "verify": "step7/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "Target a specific revision",
+        "text": "step8/text.md",
+        "verify": "step8/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "Drill: switch to the Recreate strategy",
+        "text": "step9/text.md",
+        "verify": "step9/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "Drill: scale to zero and back",
+        "text": "step10/text.md",
+        "verify": "step10/verify.sh",
+        "class": "change"
       }
     ],
     "finish": {
       "text": "finish.md"
     }
   },
-  "time": "45 minutes"
+  "backend": {
+    "imageid": "kubernetes-kubeadm-1node"
+  }
 }

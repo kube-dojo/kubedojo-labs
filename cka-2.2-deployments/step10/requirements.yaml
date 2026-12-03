@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "scaled-to-zero-and-back",
+      "outcome": "Scale scale-test from two replicas to zero, confirm its ReplicaSet at zero, then scale back to two available replicas on the same ReplicaSet.",
+      "assertion": "Require a ScalingReplicaSet event that scaled scale-test's ReplicaSet from 2 to 0, then read the replicas, generation and available count, and require one revision-1 ReplicaSet with 2 replicas.",
+      "negative": "negative/scaled-to-one.sh"
+    }
+  ]
+}

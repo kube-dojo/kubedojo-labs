@@ -1,38 +1,24 @@
-## Init Containers
+# Read the readiness effect from the Pod's conditions
 
-Init containers run **before** the main containers start. They are commonly used to wait for dependencies, run setup tasks, or pre-populate volumes.
-
-### Task
-
-Create a pod named `init-pod` in the `practice` namespace with:
-
-1. An **init container** named `wait-for-svc` (image: `busybox:1.36`) that waits for a service called `myservice` to be resolvable via DNS:
-   ```
-   until nslookup myservice.practice.svc.cluster.local; do echo waiting; sleep 2; done
-   ```
-2. A **main container** named `app` (image: `nginx:1.25`)
-
-After creating the pod, observe that it stays in `Init:0/1` state. Then create the service to unblock it:
+`web` is running but not ready. Read the conditions, prove that the readiness failure restarted nothing, then create the page the probe asks for and watch the Pod become ready. Predict the value of `restartCount` at the end.
 
 ```bash
-kubectl create service clusterip myservice --tcp=80:80 -n practice
+kd-pod get pod webapp -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}{"\n"}{end}'
+msg=$(kd-pod get pod webapp -o jsonpath='{.status.conditions[?(@.type=="ContainersReady")].message}') &&
+  if [[ $msg != 'containers with unready status: [web]' ]]; then
+    echo "UNEXPECTED: ContainersReady message is '$msg'." >&2
+    false
+  else
+    echo "Not ready because of: $msg"
+  fi
+kd-pod exec webapp -c web -- timeout 20 sh -c 'echo ok > /usr/share/nginx/html/ready.html'
+kd-pod wait pod/webapp --for=condition=Ready --timeout=60s
+kd-pod wait pod/webapp --for=jsonpath='{.status.containerStatuses[0].restartCount}'=0 --timeout=10s
+kd-pod get pod webapp
 ```
 
-Wait for the pod to become Running.
+Expect the condition list to show `PodReadyToStartContainers=True`, `Initialized=True`, `Ready=False ContainersNotReady`, `ContainersReady=False ContainersNotReady` and `PodScheduled=True` (the order of the lines may differ). The check prints `Not ready because of: containers with unready status: [web]`: the sidecar is not named, because it is ready. After the page exists, the next probe gets HTTP 200, `wait` prints `pod/webapp condition met` twice, and `get pod` shows READY `2/2`, STATUS `Running`, RESTARTS `0`. The readiness failures never restarted `web`; they only kept the Pod's `Ready` condition `False`. `kd-pod events --for pod/webapp` lists the `Unhealthy` readiness events with the 404, as a hint of what the kubelet saw.
 
-<details>
-<summary>Hint: Init container spec</summary>
+The check reads the `Ready` condition, `web`'s ready flag and its `restartCount`, fetches `/ready.html` over the Pod's `localhost` from the sidecar, and reads the stored probe path.
 
-Init containers go in `spec.initContainers[]`, separate from `spec.containers[]`:
-
-```yaml
-spec:
-  initContainers:
-  - name: wait-for-svc
-    image: busybox:1.36
-    command: ['sh', '-c', 'until nslookup myservice.practice.svc.cluster.local; do echo waiting; sleep 2; done']
-  containers:
-  - name: app
-    image: nginx:1.25
-```
-</details>
+Name the condition and the reason that kept the Pod out of service, and explain why `restartCount` stayed `0`.

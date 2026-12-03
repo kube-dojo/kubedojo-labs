@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "probe-page-served",
+      "outcome": "Create /ready.html in the web container's document root, so the readiness probe gets HTTP 200 and the Pod becomes Ready with web's restartCount still 0.",
+      "assertion": "Read the Pod's Ready condition, web's ready flag and restartCount without waiting, fetch /ready.html over localhost from the sidecar and require ok, then read the stored probe path.",
+      "negative": "negative/page-under-wrong-name.sh"
+    }
+  ]
+}

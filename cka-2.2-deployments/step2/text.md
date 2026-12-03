@@ -1,37 +1,20 @@
-## Deployment History
+# Verify the ownership chain
 
-Every time you update a deployment, Kubernetes records a new revision. You can annotate changes for better traceability.
+Compare the controller owner UIDs with the actual Deployment and ReplicaSet UIDs. The `app` label helps find candidates. The owner references prove the chain.
 
-### Task
+```bash
+deployment_uid=$(kd-deploy get deployment webapp -o jsonpath='{.metadata.uid}') &&
+  first_rs=$(kd-deploy get rs -l app=webapp -o name) &&
+  [[ $first_rs == replicaset.apps/webapp-* && $first_rs != *$'\n'* ]] &&
+  rs_owner=$(kd-deploy get "$first_rs" -o jsonpath='{.metadata.ownerReferences[?(@.controller==true)].uid}') &&
+  rs_uid=$(kd-deploy get "$first_rs" -o jsonpath='{.metadata.uid}') &&
+  pod_owners=$(kd-deploy get pods -l app=webapp \
+    -o 'jsonpath={range .items[*]}{.metadata.ownerReferences[?(@.controller==true)].uid}{"\n"}{end}') &&
+  [[ -n $deployment_uid && $rs_owner == "$deployment_uid" && -n $rs_uid ]] &&
+  [[ $pod_owners == "$rs_uid"$'\n'"$rs_uid"$'\n'"$rs_uid" ]] &&
+  printf 'Deployment %s owns %s, which owns all three Pods.\n' "$deployment_uid" "$first_rs"
+```
 
-Using the `web-deploy` deployment from the previous step:
+Expect one line: `Deployment <uid> owns replicaset.apps/webapp-<suffix>, which owns all three Pods.` There is one ReplicaSet with the Deployment's UID as owner, and all three Pods have that ReplicaSet's UID as owner. The ReplicaSet suffix varies by template. If any test fails, the block stops without printing the line.
 
-1. Record the current revision by annotating:
-   ```bash
-   kubectl annotate deployment/web-deploy -n practice kubernetes.io/change-cause="initial deploy nginx:1.24" --overwrite
-   ```
-
-2. Update the image to `nginx:1.25` (if not already done) and annotate:
-   ```bash
-   kubectl set image deployment/web-deploy nginx=nginx:1.25 -n practice --record=false
-   kubectl annotate deployment/web-deploy -n practice kubernetes.io/change-cause="update to nginx:1.25" --overwrite
-   ```
-
-3. Update the image to `nginx:1.26` and annotate:
-   ```bash
-   kubectl set image deployment/web-deploy nginx=nginx:1.26 -n practice
-   kubectl annotate deployment/web-deploy -n practice kubernetes.io/change-cause="update to nginx:1.26" --overwrite
-   ```
-
-4. Check the rollout history:
-   ```bash
-   kubectl rollout history deployment/web-deploy -n practice
-   ```
-
-You should see **at least 3 revisions**.
-
-<details>
-<summary>Hint: Checking revision count</summary>
-
-`kubectl rollout history` lists all revisions. Each `kubectl set image` or `kubectl apply` with changes creates a new revision. Make sure each update has completed before starting the next.
-</details>
+This step only reads; it has no check of its own. The block itself is the proof.
