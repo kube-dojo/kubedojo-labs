@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "oom-kill",
+      "outcome": "Run memory-hog under a 20Mi memory limit until the kernel kills it, and prove the kill from lastState.terminated.reason.",
+      "assertion": "Read the stored limit and QoS class, wait boundedly for lastState.terminated.reason OOMKilled, and require exit code 137 and at least one restart.",
+      "negative": "negative/no-allocation.sh"
+    }
+  ]
+}

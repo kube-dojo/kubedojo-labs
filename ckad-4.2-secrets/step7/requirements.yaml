@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "corrected-reference",
+      "outcome": "Replace secret-broken so MISSING_VALUE references the existing key db-password, without changing the Secret's data.",
+      "assertion": "Read the stored reference and the Secret's key list, then compare printenv MISSING_VALUE in the Ready container with the decoded db-password value.",
+      "negative": "negative/data-fitted-to-typo.sh"
+    }
+  ]
+}

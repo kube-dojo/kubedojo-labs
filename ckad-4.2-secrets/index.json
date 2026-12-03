@@ -1,8 +1,8 @@
 {
-  "title": "CKAD 4.2: Secrets",
-  "description": "Create and consume Kubernetes Secrets \u2014 generic, docker-registry, and TLS secrets",
+  "title": "CKAD 4.2 · Secrets",
+  "description": "Create a Secret, prove what a trailing newline changes, consume keys as environment variables and read-only files, project one key, and diagnose broken references on a Kubernetes cluster.",
   "difficulty": "Intermediate",
-  "time": "30 minutes",
+  "time": "35 minutes",
   "details": {
     "intro": {
       "text": "intro.md",
@@ -10,22 +10,46 @@
     },
     "steps": [
       {
-        "title": "Create different types of Secrets",
+        "title": "Create a Secret and compare its encoded and decoded values",
         "text": "step1/text.md",
         "verify": "step1/verify.sh",
-        "solution": "step1/solution.sh"
+        "class": "change"
       },
       {
-        "title": "Use Secrets as environment variables",
+        "title": "Measure what a trailing newline adds",
         "text": "step2/text.md",
         "verify": "step2/verify.sh",
-        "solution": "step2/solution.sh"
+        "class": "change"
       },
       {
-        "title": "Mount Secrets as volumes",
+        "title": "Consume keys as environment variables",
         "text": "step3/text.md",
         "verify": "step3/verify.sh",
-        "solution": "step3/solution.sh"
+        "class": "change"
+      },
+      {
+        "title": "Mount the Secret as read-only files",
+        "text": "step4/text.md",
+        "verify": "step4/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "Project one key to a chosen path",
+        "text": "step5/text.md",
+        "verify": "step5/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "Diagnose two broken references",
+        "text": "step6/text.md",
+        "verify": "step6/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "Fix the environment reference by replacing the Pod",
+        "text": "step7/text.md",
+        "verify": "step7/verify.sh",
+        "class": "change"
       }
     ],
     "finish": {

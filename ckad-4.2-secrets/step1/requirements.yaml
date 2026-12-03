@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "exact-values",
+      "outcome": "Create the Opaque Secret app-secret with exactly api-key and db-password holding the two placeholder values.",
+      "assertion": "Read the stored type, key list and encoded values, and compare the encodings with the checker's own base64 of each placeholder.",
+      "negative": "negative/trailing-newline-value.sh"
+    }
+  ]
+}

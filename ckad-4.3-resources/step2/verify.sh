@@ -1,24 +1,16 @@
 #!/bin/bash
-if id 'ubuntu' &>/dev/null; then USER_HOME='/home/ubuntu'; else USER_HOME='/root'; fi
-#!/bin/bash
-kubectl get limitrange default-limits -n resources-lab > /dev/null 2>&1
-if [ $? -ne 0 ]; then
-  echo "FAIL: LimitRange default-limits not found"
-  exit 1
-fi
-for i in $(seq 1 30); do
-  S=$(kubectl get pod auto-limits -n resources-lab -o jsonpath='{.status.phase}' 2>/dev/null)
-  [ "$S" = "Running" ] && break
-  sleep 2
-done
-CPU=$(kubectl get pod auto-limits -n resources-lab -o jsonpath='{.spec.containers[0].resources.limits.cpu}' 2>/dev/null)
-if [ "$CPU" != "500m" ]; then
-  echo "FAIL: auto-limits should have default CPU limit 500m, got: $CPU"
-  exit 1
-fi
-if [ ! -f $USER_HOME/auto-cpu-limit.txt ]; then
-  echo "FAIL: $USER_HOME/auto-cpu-limit.txt not found"
-  exit 1
-fi
-echo "PASS"
-exit 0
+fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
+
+stored=$(kd-res get pod memory-hog --namespace res-lab -o 'jsonpath={.spec.containers[0].resources.limits.memory}|{.status.qosClass}' 2>&1) ||
+  fail "cannot read Pod memory-hog in res-lab: $stored"
+[[ $stored == '20Mi|Burstable' ]] || fail "expected a 20Mi memory limit and QoS Burstable, got $stored"
+# Synchronize on the recorded termination; a crash without an OOM kill never satisfies it.
+waited=$(kd-res wait --namespace res-lab pod/memory-hog --timeout=30s \
+  --for=jsonpath='{.status.containerStatuses[0].lastState.terminated.reason}'=OOMKilled 2>&1) ||
+  fail "memory-hog has no OOMKilled termination in lastState: $waited"
+last=$(kd-res get pod memory-hog --namespace res-lab -o 'jsonpath={.status.containerStatuses[0].lastState.terminated.reason}|{.status.containerStatuses[0].lastState.terminated.exitCode}|{.status.containerStatuses[0].restartCount}' 2>&1) ||
+  fail "cannot read the last termination of memory-hog: $last"
+IFS='|' read -r reason code restarts <<<"$last"
+[[ $reason == OOMKilled && $code == 137 && $restarts =~ ^[1-9][0-9]*$ ]] ||
+  fail "expected lastState OOMKilled with exit 137 and at least one restart, got $last"
+echo 'PASS: memory-hog was OOM-killed, as its container status records.'

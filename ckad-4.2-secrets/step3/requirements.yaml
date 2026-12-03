@@ -1,0 +1,16 @@
+{
+  "requirements": [
+    {
+      "id": "mapped-key",
+      "outcome": "Map the api-key key of app-secret to API_KEY with secretKeyRef.",
+      "assertion": "Read the stored secretKeyRef of API_KEY, then compare printenv API_KEY in the container with the api-key value the checker decodes from app-secret.",
+      "negative": "negative/wrong-key.sh"
+    },
+    {
+      "id": "prefixed-import",
+      "outcome": "Import every key of app-secret with envFrom under the prefix APP_, hyphens kept.",
+      "assertion": "Read the stored envFrom, list the API_KEY and APP_ names in the container, and compare each prefixed value with the decoded Secret.",
+      "negative": "negative/no-prefix.sh"
+    }
+  ]
+}

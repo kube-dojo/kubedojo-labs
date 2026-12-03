@@ -1,0 +1,16 @@
+{
+  "requirements": [
+    {
+      "id": "single-key",
+      "outcome": "Project only the db-password key of app-secret, named db-password, at /config.",
+      "assertion": "Read the stored items, list /config/..data inside the container, and compare /config/db-password with the decoded Secret value.",
+      "negative": "negative/whole-secret.sh"
+    },
+    {
+      "id": "file-mode",
+      "outcome": "Give the projected file mode 400 through defaultMode 0400.",
+      "assertion": "Read the stored defaultMode, then stat -L /config/db-password inside the container and require 400.",
+      "negative": "negative/default-mode.sh"
+    }
+  ]
+}

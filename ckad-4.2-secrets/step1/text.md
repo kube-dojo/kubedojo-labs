@@ -1,22 +1,19 @@
-# Create Different Types of Secrets
+# Create a Secret and compare its encoded and decoded values
 
-## Task
+Create a generic Secret with two placeholder values, look at its structure, then read one key encoded and decoded. The decode line stores the `kubectl` output first, so a failed `get` stops the chain instead of decoding nothing.
 
-1. Create a generic Secret named `db-creds` in `secrets-lab`:
-   ```
-   kubectl create secret generic db-creds --from-literal=username=admin --from-literal=password=s3cur3P@ss -n secrets-lab
-   ```
-2. Verify the Secret was created and decode the password:
-   ```
-   kubectl get secret db-creds -n secrets-lab -o jsonpath='{.data.password}' | base64 -d
-   ```
-   Save the decoded password to `$HOME/decoded-password.txt`.
-3. Check the Secret type:
-   ```
-   kubectl get secret db-creds -n secrets-lab -o jsonpath='{.type}'
-   ```
-   Save to `$HOME/secret-type.txt`.
+```bash
+kd-sec create secret generic app-secret \
+  --from-literal=api-key='lab-api-key-placeholder' \
+  --from-literal=db-password='lab-db-password-placeholder'
+kd-sec get secret app-secret
+kd-sec get secret app-secret -o go-template='{{range $k, $v := .data}}{{$k}}{{"\n"}}{{end}}'
+kd-sec get secret app-secret -o jsonpath='{.data.api-key}{"\n"}'
+enc=$(kd-sec get secret app-secret -o jsonpath='{.data.api-key}') && printf '%s' "$enc" | base64 -d && echo
+```
 
-## Hint
+Expect `secret/app-secret created`, a table row `app-secret   Opaque   2      <age>`, the key names `api-key` and `db-password`, the encoded value `bGFiLWFwaS1rZXktcGxhY2Vob2xkZXI=`, and the decoded value `lab-api-key-placeholder`.
 
-Secrets are base64-encoded (NOT encrypted). Use `base64 -d` to decode. The type of a generic secret is `Opaque`.
+The check decodes both stored keys itself and compares every byte with the placeholders, so a value with an extra character fails.
+
+Record the encoded and decoded forms of `api-key`. Base64 is an encoding anyone can reverse, not encryption.

@@ -1,8 +1,8 @@
 {
-  "title": "CKAD 4.3: Resource Requirements and Limits",
-  "description": "Configure CPU and memory requests, limits, and LimitRanges for resource management",
+  "title": "CKAD 4.3 · Resource Requirements and Limits",
+  "description": "Read stored requests, limits and QoS classes, prove an OOM kill, read the scheduler's refusal, resize a running Pod in place, and let a LimitRange and a ResourceQuota decide on a Kubernetes cluster.",
   "difficulty": "Intermediate",
-  "time": "30 minutes",
+  "time": "35 minutes",
   "details": {
     "intro": {
       "text": "intro.md",
@@ -10,22 +10,34 @@
     },
     "steps": [
       {
-        "title": "Set resource requests and limits",
+        "title": "Read the stored resources and QoS class",
         "text": "step1/text.md",
         "verify": "step1/verify.sh",
-        "solution": "step1/solution.sh"
+        "class": "change"
       },
       {
-        "title": "Create LimitRanges",
+        "title": "Prove an OOM kill from the container's status",
         "text": "step2/text.md",
         "verify": "step2/verify.sh",
-        "solution": "step2/solution.sh"
+        "class": "change"
       },
       {
-        "title": "Create ResourceQuotas",
+        "title": "Read the scheduler's message for an oversized request",
         "text": "step3/text.md",
         "verify": "step3/verify.sh",
-        "solution": "step3/solution.sh"
+        "class": "change"
+      },
+      {
+        "title": "Resize a running Pod in place",
+        "text": "step4/text.md",
+        "verify": "step4/verify.sh",
+        "class": "change"
+      },
+      {
+        "title": "Let a LimitRange and a ResourceQuota decide",
+        "text": "step5/text.md",
+        "verify": "step5/verify.sh",
+        "class": "change"
       }
     ],
     "finish": {

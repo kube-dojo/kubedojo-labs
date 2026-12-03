@@ -1,0 +1,10 @@
+{
+  "requirements": [
+    {
+      "id": "resized-in-place",
+      "outcome": "Resize burstable to a CPU request of 80m and limit of 200m without a restart, then leave it unchanged by the two refused resizes.",
+      "assertion": "Read the stored resources exactly, the 200m CPU limit in the container status, zero restarts and QoS Burstable, then require both refusal messages from server-side dry runs of the refused resizes.",
+      "negative": "negative/limit-only.sh"
+    }
+  ]
+}

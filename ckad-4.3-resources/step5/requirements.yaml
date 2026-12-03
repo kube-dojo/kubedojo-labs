@@ -1,0 +1,22 @@
+{
+  "requirements": [
+    {
+      "id": "limitrange-defaults",
+      "outcome": "Create the LimitRange container-defaults so that defaulted, created without resources, stores its default requests and limits through LimitRanger admission.",
+      "assertion": "Read the LimitRange defaults, then the stored resources, QoS class and kubernetes.io/limit-ranger annotation of defaulted.",
+      "negative": "negative/explicit-resources.sh"
+    },
+    {
+      "id": "limitrange-maximum",
+      "outcome": "Give the LimitRange a 128Mi container memory maximum, so too-large with a 256Mi limit is refused.",
+      "assertion": "Read the maximum, require too-large to be absent, and require a server-side dry run of too-large to fail with the maximum message.",
+      "negative": "negative/higher-maximum.sh"
+    },
+    {
+      "id": "quota-refusal",
+      "outcome": "Create the ResourceQuota compute-quota with 48Mi of memory requests, so a second defaulted Pod is refused.",
+      "assertion": "Read the quota's hard and used values, require defaulted-2 to be absent, and require a server-side dry run of defaulted-2 to fail with the exceeded-quota message.",
+      "negative": "negative/larger-quota.sh"
+    }
+  ]
+}
