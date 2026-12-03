@@ -1,0 +1,16 @@
+{
+  "requirements": [
+    {
+      "id": "env-reference-refused",
+      "outcome": "Create secret-broken with a secretKeyRef to missing-key and read its CreateContainerConfigError reason and message.",
+      "assertion": "Read the stored reference and that app-secret lacks the key, wait boundedly for the waiting reason, and require the exact missing-key message.",
+      "negative": "negative/optional-env-reference.sh"
+    },
+    {
+      "id": "volume-reference-refused",
+      "outcome": "Create secret-broken-vol listing missing-key under volume items and read its Pending phase and FailedMount event.",
+      "assertion": "Read the stored items, require phase Pending without a running container, and require a FailedMount event ending in the missing-key message.",
+      "negative": "negative/optional-volume.sh"
+    }
+  ]
+}

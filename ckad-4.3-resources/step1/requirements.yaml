@@ -1,0 +1,22 @@
+{
+  "requirements": [
+    {
+      "id": "burstable",
+      "outcome": "Create burstable with requests 50m and 32Mi below limits 100m and 64Mi, so it is Burstable.",
+      "assertion": "Read the stored resources and status.qosClass of burstable and compare both exactly.",
+      "negative": "negative/burstable-requests-equal-limits.sh"
+    },
+    {
+      "id": "guaranteed",
+      "outcome": "Create guaranteed with limits only, so the API server copies them into requests and the Pod is Guaranteed.",
+      "assertion": "Read the stored resources and status.qosClass of guaranteed and require requests equal to the 100m and 64Mi limits.",
+      "negative": "negative/guaranteed-with-lower-requests.sh"
+    },
+    {
+      "id": "besteffort",
+      "outcome": "Create besteffort with no resources, so it is BestEffort.",
+      "assertion": "Read the stored resources and status.qosClass of besteffort and require an empty resources map.",
+      "negative": "negative/besteffort-with-request.sh"
+    }
+  ]
+}

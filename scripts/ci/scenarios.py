@@ -12,6 +12,7 @@ REFERENCES = frozenset({
     "cka-3.1-services", "cka-3.2-endpoints", "cka-3.3-dns",
     "cka-3.5-gateway-api", "cka-3.6-network-policies", "cka-3.7-cni",
     "cka-3.8-cluster-networking",
+    "ckad-4.2-secrets", "ckad-4.3-resources",
     "ckad-4.4-securitycontext", "ckad-4.5-serviceaccounts", "ckad-4.6-crds",
 })
 CLASSES = {"change", "observe", "delete", "expect-error", "info"}

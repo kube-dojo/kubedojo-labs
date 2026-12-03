@@ -1,0 +1,16 @@
+{
+  "requirements": [
+    {
+      "id": "exact-bytes",
+      "outcome": "Store the key exact as the 8 bytes lab-pass with no trailing newline.",
+      "assertion": "Read the stored encoding of exact and compare it with the checker's own base64 of lab-pass.",
+      "negative": "negative/exact-with-newline.sh"
+    },
+    {
+      "id": "newline-byte",
+      "outcome": "Store the key with-newline as the 9 bytes lab-pass followed by a newline.",
+      "assertion": "Read the stored encoding of with-newline and compare it with the checker's own base64 of lab-pass and a newline.",
+      "negative": "negative/newline-dropped.sh"
+    }
+  ]
+}

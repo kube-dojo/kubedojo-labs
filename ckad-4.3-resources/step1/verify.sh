@@ -1,29 +1,14 @@
 #!/bin/bash
-if id 'ubuntu' &>/dev/null; then USER_HOME='/home/ubuntu'; else USER_HOME='/root'; fi
-#!/bin/bash
-for i in $(seq 1 30); do
-  S=$(kubectl get pod resource-pod -n resources-lab -o jsonpath='{.status.phase}' 2>/dev/null)
-  [ "$S" = "Running" ] && break
-  sleep 2
-done
-CPU_REQ=$(kubectl get pod resource-pod -n resources-lab -o jsonpath='{.spec.containers[0].resources.requests.cpu}' 2>/dev/null)
-if [ "$CPU_REQ" != "100m" ]; then
-  echo "FAIL: CPU request should be 100m, got: $CPU_REQ"
-  exit 1
-fi
-CPU_LIM=$(kubectl get pod resource-pod -n resources-lab -o jsonpath='{.spec.containers[0].resources.limits.cpu}' 2>/dev/null)
-if [ "$CPU_LIM" != "200m" ]; then
-  echo "FAIL: CPU limit should be 200m, got: $CPU_LIM"
-  exit 1
-fi
-MEM_LIM=$(kubectl get pod resource-pod -n resources-lab -o jsonpath='{.spec.containers[0].resources.limits.memory}' 2>/dev/null)
-if [ "$MEM_LIM" != "128Mi" ]; then
-  echo "FAIL: Memory limit should be 128Mi"
-  exit 1
-fi
-if [ ! -f $USER_HOME/cpu-limit.txt ]; then
-  echo "FAIL: $USER_HOME/cpu-limit.txt not found"
-  exit 1
-fi
-echo "PASS"
-exit 0
+fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
+
+check() {
+  local pod=$1 want=$2 stored
+  stored=$(kd-res get pod "$pod" --namespace res-lab -o 'jsonpath={.status.qosClass} {.spec.containers[0].resources}' 2>&1) ||
+    fail "cannot read Pod $pod in res-lab: $stored"
+  [[ $stored == "$want" ]] || fail "expected $pod to store: $want. Stored: $stored"
+}
+
+check burstable 'Burstable {"limits":{"cpu":"100m","memory":"64Mi"},"requests":{"cpu":"50m","memory":"32Mi"}}'
+check guaranteed 'Guaranteed {"limits":{"cpu":"100m","memory":"64Mi"},"requests":{"cpu":"100m","memory":"64Mi"}}'
+check besteffort 'BestEffort {}'
+echo 'PASS: the three Pods store the expected resources and QoS classes.'

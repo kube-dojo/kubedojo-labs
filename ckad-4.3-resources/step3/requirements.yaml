@@ -1,0 +1,16 @@
+{
+  "requirements": [
+    {
+      "id": "insufficient-cpu",
+      "outcome": "Create too-big with a 1000-core CPU request and read the scheduler's Insufficient cpu refusal.",
+      "assertion": "Count the nodes and require every allocatable CPU below 1000 cores, then require a FailedScheduling event for too-big reporting 0 of that many nodes with Insufficient cpu.",
+      "negative": "negative/feasible-request.sh"
+    },
+    {
+      "id": "exercise-pods-removed",
+      "outcome": "Delete memory-hog after recording its OOM kill and delete too-big after reading its message.",
+      "assertion": "Require that neither memory-hog nor too-big exists in res-lab.",
+      "negative": "negative/memory-hog-kept.sh"
+    }
+  ]
+}

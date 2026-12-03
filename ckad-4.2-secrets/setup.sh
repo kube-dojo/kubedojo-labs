@@ -1,26 +1,69 @@
 #!/bin/bash
-echo "Waiting for Kubernetes cluster to be ready..."
-until kubectl get nodes 2>/dev/null | grep -q "Ready"; do
-  sleep 2
-done
+set -euo pipefail
 
-_seed_k_bashrc() {
-  local home line
-  for home in /root /home/ubuntu; do
-    [ -d "$home" ] || continue
-    touch "$home/.bashrc"
-    for line in "$@"; do
-      grep -qxF "$line" "$home/.bashrc" 2>/dev/null || echo "$line" >> "$home/.bashrc"
-    done
-  done
-}
-_seed_k_bashrc \
-  'alias k=kubectl' \
-  'complete -o default -F __start_kubectl k'
-kubectl create namespace secrets-lab
-echo "Cluster is ready!"
+kubectl --request-timeout=95s wait --for=condition=Ready node --all --timeout=90s
 
+cat > /usr/local/bin/kd-sec <<'EOF'
+#!/bin/bash
+exec timeout 110 kubectl --namespace secret-lab "$@"
+EOF
 
-if [ -d /home/ubuntu ]; then
-  chown -R ubuntu:ubuntu /home/ubuntu/ 2>/dev/null || true
+# The module's matched-refusal helper: a refusal counts only when the command
+# fails and its output names the expected reason.
+cat > /usr/local/bin/kd-must-fail <<'EOF'
+#!/bin/bash
+if (( $# < 2 )) || [[ -z $1 ]]; then
+  echo 'Usage: kd-must-fail TEXT COMMAND...' >&2
+  exit 2
 fi
+expected=$1
+shift
+status=0
+output=$("$@" 2>&1) || status=$?
+if (( status == 0 )); then
+  printf 'UNEXPECTED: the command succeeded:\n%s\n' "$output" >&2
+  exit 1
+fi
+if [[ $output != *"$expected"* ]]; then
+  printf 'UNEXPECTED: the command failed with exit %s without "%s":\n%s\n' "$status" "$expected" "$output" >&2
+  exit 1
+fi
+printf 'Failed as expected: %s\n' "$output"
+EOF
+
+# The kubelet records an event after it acts. Wait for the first matching event
+# for a bounded time, and fail on a kubectl error instead of retrying it.
+cat > /usr/local/bin/kd-sec-events <<'EOF'
+#!/bin/bash
+if (( $# != 2 )) || [[ -z $1 || -z $2 ]]; then
+  echo 'Usage: kd-sec-events POD REASON' >&2
+  exit 2
+fi
+pod=$1
+reason=$2
+for ((attempt = 1; attempt <= 30; attempt++)); do
+  status=0
+  output=$(timeout 10 kubectl --request-timeout=8s --namespace secret-lab get events \
+    --field-selector "involvedObject.kind=Pod,involvedObject.name=$pod,reason=$reason" \
+    -o jsonpath='{range .items[*]}{.message}{"\n"}{end}' 2>&1) || status=$?
+  if (( status != 0 )); then
+    printf 'FAIL: cannot read %s events for Pod %s, kubectl exited %s: %s\n' "$reason" "$pod" "$status" "$output" >&2
+    exit 1
+  fi
+  if [[ -n $output ]]; then
+    printf '%s\n' "$output"
+    exit 0
+  fi
+  sleep 1
+done
+printf 'FAIL: no %s event for Pod %s within 30 seconds\n' "$reason" "$pod" >&2
+exit 1
+EOF
+
+chmod 0755 /usr/local/bin/kd-sec /usr/local/bin/kd-must-fail /usr/local/bin/kd-sec-events
+
+kubectl --request-timeout=10s create namespace secret-lab --dry-run=client -o yaml |
+  kubectl --request-timeout=10s apply -f -
+# Pods are refused until the namespace's default ServiceAccount exists.
+kubectl --request-timeout=65s --namespace secret-lab wait --for=create serviceaccount/default --timeout=60s
+echo 'Lab ready. Use the secret-lab namespace through kd-sec.'
