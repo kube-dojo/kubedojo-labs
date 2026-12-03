@@ -13,8 +13,8 @@ IFS='|' read -r paused image mode generation observed updated available <<<"$sta
 [[ $observed == "$generation" && $updated == 5 && $available == 5 ]] ||
   fail "expected the resumed rollout complete with 5 updated and available Pods (generation|observed|updated|available), got $generation|$observed|$updated|$available"
 
-# One rollout for both changes adds exactly revision 5. Two rollouts would first
-# reuse the revision-1 template (renumbering it) and then add another revision.
+# One rollout for both changes adds exactly revision 5 and keeps revision 1.
+# Two rollouts add two revisions, or renumber revision 1 when the image comes first.
 sets=$(kd-deploy get rs -l app=webapp -o 'jsonpath={range .items[*]}{.metadata.annotations.deployment\.kubernetes\.io/revision}|{.spec.template.spec.containers[0].image}|{.spec.template.spec.containers[0].env[?(@.name=="WORKLOAD_MODE")].value}|{.spec.replicas}{"\n"}{end}' 2>&1) ||
   fail "cannot read the ReplicaSets of webapp: $sets"
 sets=$(sort -n <<<"$sets")

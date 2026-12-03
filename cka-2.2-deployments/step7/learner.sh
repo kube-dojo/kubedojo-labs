@@ -10,12 +10,12 @@ before_pause=$(kd-deploy get rs -l app=webapp -o name) &&
 kd-deploy rollout pause deployment/webapp
 
 # expect-exit: 0
-# expect-output: ^deployment.apps/webapp image updated$
-kd-deploy set image deployment/webapp "nginx=nginx:1.30.8@sha256:755983e0e0e568e4c86297cc91485d7a6f9fb73e42d8a19cdba3eac9e8b8cfc9"
-
-# expect-exit: 0
 # expect-output: ^deployment.apps/webapp env updated$
 kd-deploy set env deployment/webapp WORKLOAD_MODE=practice
+
+# expect-exit: 0
+# expect-output: ^deployment.apps/webapp image updated$
+kd-deploy set image deployment/webapp "nginx=nginx:1.30.8@sha256:755983e0e0e568e4c86297cc91485d7a6f9fb73e42d8a19cdba3eac9e8b8cfc9"
 
 # expect-exit: 0
 # expect-output: ^deployment.apps/webapp condition met$

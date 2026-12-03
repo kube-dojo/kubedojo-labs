@@ -2,7 +2,7 @@
   "requirements": [
     {
       "id": "one-rollout-for-two-changes",
-      "outcome": "Pause, change the image back to nginx 1.30.8 and set WORKLOAD_MODE=practice, then resume, so one rollout adds one ReplicaSet for both changes and revision 1 keeps the original template.",
+      "outcome": "Pause, set WORKLOAD_MODE=practice and change the image back to nginx 1.30.8, then resume, so one rollout adds one ReplicaSet for both changes and revision 1 keeps the original template.",
       "assertion": "Read paused, the template image and variable, and the rollout's generation and counts, then require the ReplicaSets to be revisions 1, 3 and 4 at zero and a single new revision 5 with both changes and 5 replicas.",
       "negative": "negative/unpaused-two-rollouts.sh"
     }

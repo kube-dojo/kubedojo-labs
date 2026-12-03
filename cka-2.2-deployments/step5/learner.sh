@@ -5,7 +5,8 @@ kd-deploy patch deployment webapp --type=strategic --patch \
   '{"metadata":{"annotations":{"kubernetes.io/change-cause":"Intentionally unpullable image"}},"spec":{"progressDeadlineSeconds":25,"template":{"spec":{"containers":[{"name":"nginx","image":"registry.invalid/nginx:never-published"}]}}}}'
 
 # expect-exit: 0
-# expect-output: ^Failed as expected: .*deployment "webapp" exceeded its progress deadline
+# expect-output: ^Failed as expected: 
+# expect-output: ^error: deployment "webapp" exceeded its progress deadline$
 kd-must-fail 'deployment "webapp" exceeded its progress deadline' \
   kd-deploy rollout status deployment/webapp --timeout=90s
 

@@ -26,7 +26,7 @@ stored=$(kd-pod get pod webapp -o 'jsonpath={.spec.initContainers[*].name}|{.spe
 [[ $stored == 'init-setup log-reader|Always|web' ]] ||
   fail "expected init containers init-setup and log-reader (restartPolicy Always) and the regular container web, got $stored"
 
-config=$(kd-pod get pod webapp -o 'jsonpath={.spec.terminationGracePeriodSeconds}|{.spec.containers[0].readinessProbe.httpGet.path}|{.spec.containers[0].readinessProbe.httpGet.port}|{.spec.containers[0].lifecycle.preStop.sleep.seconds}|{.spec.containers[0].volumeMounts[*].mountPath}|{.spec.initContainers[?(@.name=="log-reader")].volumeMounts[*].mountPath}' 2>&1) ||
+config=$(kd-pod get pod webapp -o 'jsonpath={.spec.terminationGracePeriodSeconds}|{.spec.containers[0].readinessProbe.httpGet.path}|{.spec.containers[0].readinessProbe.httpGet.port}|{.spec.containers[0].lifecycle.preStop.sleep.seconds}|{.spec.containers[0].volumeMounts[?(@.name=="shared")].mountPath} {.spec.containers[0].volumeMounts[?(@.name=="logs")].mountPath}|{.spec.initContainers[?(@.name=="log-reader")].volumeMounts[?(@.name=="logs")].mountPath}' 2>&1) ||
   fail "cannot read the configuration of web: $config"
 [[ $config == '20|/ready.html|80|5|/usr/share/nginx/html /var/log/nginx|/logs' ]] ||
   fail "expected a 20-second grace period, a readiness probe for /ready.html on port 80, a 5-second preStop sleep and the shared and logs mounts, got $config"
