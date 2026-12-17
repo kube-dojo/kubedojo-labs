@@ -82,8 +82,9 @@ jobs:
             identity (name, architecture, distribution), the installed version is newer
             and Trivy reports no fixed version for the upgraded package.
           - approved-unfixed: a Debian package the pinned digest does not ship, named
-            exactly in the disposition's unfixed-project-packages list, while Trivy
-            reports no fixed version.
+            exactly in the disposition's unfixed-project-packages list or paired with
+            the matching advisory in unfixed-project-advisories, while Trivy reports
+            no fixed version.
 
           Inherited rows are report-only whether or not a fix exists upstream (the first
           designated decision on #106). Base binding is the filesystem layer prefix:
@@ -113,9 +114,12 @@ jobs:
 
           POLICY_KEY = "inherited-base-images"
           FIELDS = {"dockerfile", "base", "owner", "reviewed", "review-by", "unfixed-project-packages", "statement"}
+          OPTIONAL_FIELDS = {"unfixed-project-advisories"}
+          ADVISORY_FIELDS = {"package", "advisory"}
           MAX_REVIEW_DAYS = 30
           BASE_REF = re.compile(r"^[a-z0-9]+(?:[._/-][a-z0-9]+)*(?::[A-Za-z0-9._-]{1,128})?@sha256:[0-9a-f]{64}$")
           DEB_NAME = re.compile(r"^[a-z0-9][a-z0-9+.-]+$")
+          ADVISORY_ID = re.compile(r"^(?:CVE-\d{4}-\d{4,}|D[LS]A-\d{4,}-\d+)$")
           DIFF_ID = re.compile(r"^sha256:[0-9a-f]{64}$")
           DEB_PURL = re.compile(r"^pkg:deb/([a-z0-9.-]+)/([^@?/]+)@([^?]+)\?(.+)$")
           ROW_FIELDS = ("VulnerabilityID", "PkgName", "InstalledVersion", "Severity")
@@ -210,8 +214,9 @@ jobs:
               if len(matches) != 1:
                   raise Refusal("no_disposition", f"expected exactly one entry for {dockerfile}, found {len(matches)}")
               entry = matches[0]
-              if set(entry) != FIELDS:
-                  raise Refusal("invalid_disposition", f"fields must be exactly {sorted(FIELDS)}")
+              keys = set(entry)
+              if not (FIELDS <= keys <= FIELDS | OPTIONAL_FIELDS):
+                  raise Refusal("invalid_disposition", f"fields must be {sorted(FIELDS)} plus optional {sorted(OPTIONAL_FIELDS)}")
               base = entry["base"]
               if not isinstance(base, str) or not BASE_REF.fullmatch(base):
                   raise Refusal("invalid_disposition", "base must be a digest-pinned image reference")
@@ -222,6 +227,19 @@ jobs:
               if (not isinstance(names, list) or not all(isinstance(n, str) and DEB_NAME.fullmatch(n) for n in names)
                       or len(set(names)) != len(names)):
                   raise Refusal("invalid_disposition", "unfixed-project-packages must list unique exact Debian package names")
+              if "unfixed-project-advisories" in entry:
+                  advisory_entries = entry["unfixed-project-advisories"]
+                  if not isinstance(advisory_entries, list):
+                      raise Refusal("invalid_disposition", "unfixed-project-advisories must be a list of {package, advisory} mappings")
+                  pairs = []
+                  for item in advisory_entries:
+                      if (not isinstance(item, dict) or set(item) != ADVISORY_FIELDS
+                              or not isinstance(item["package"], str) or not DEB_NAME.fullmatch(item["package"])
+                              or not isinstance(item["advisory"], str) or not ADVISORY_ID.fullmatch(item["advisory"])):
+                          raise Refusal("invalid_disposition", "unfixed-project-advisories entries must be exact {package, advisory} pairs")
+                      pairs.append((item["package"], item["advisory"]))
+                  if len(set(pairs)) != len(pairs):
+                      raise Refusal("invalid_disposition", "unfixed-project-advisories must not contain duplicates")
               reviewed = iso_date(entry, "reviewed")
               review_by = iso_date(entry, "review-by")
               if reviewed > today:
@@ -346,10 +364,13 @@ jobs:
               return None
 
 
-          def attribute(upstream_path, built_path, base, approved=()):
+          def attribute(upstream_path, built_path, base, approved=(), approved_advisories=()):
               """Return (exit code, report). Every refusal yields a non-zero exit and an error report."""
+              approved = set(approved)
+              approved_advisories = set(approved_advisories)
               report = {"schema": "kind-harness-attribution.v2", "base": base, "status": "error", "reason": "",
                         "approved_unfixed_packages": sorted(approved),
+                        "approved_unfixed_advisories": [f"{p}:{a}" for p, a in sorted(approved_advisories)],
                         "counts": {name: 0 for name in COUNTS}, "findings": []}
               try:
                   built, built_ids, built_results, built_inventory = load_scan(built_path, "built")
@@ -397,12 +418,15 @@ jobs:
                               attribution, reason = "inherited", "same package, version and advisory in the pinned digest's layers"
                           else:
                               attribution, reason = "unknown", "base-layer finding not reported for the pinned digest"
-                      elif (vuln["PkgName"] in approved and identity is not None and identity[3] == distro
+                      elif ((vuln["PkgName"] in approved or (vuln["PkgName"], vuln["VulnerabilityID"]) in approved_advisories)
+                            and identity is not None and identity[3] == distro
                             and vuln["PkgName"] not in up_os_names):
                           if fixed:
-                              attribution, reason = "project", "approved project package now has a fixed version"
-                          else:
+                              attribution, reason = "project", "approved project package or advisory now has a fixed version"
+                          elif vuln["PkgName"] in approved:
                               attribution, reason = "approved-unfixed", "project-installed package listed in the disposition; no fixed version"
+                          else:
+                              attribution, reason = "approved-unfixed", "project-installed package advisory listed in the disposition; no fixed version"
                       else:
                           versions = advisories.get((identity, vuln["VulnerabilityID"])) if identity else None
                           if not versions:
@@ -506,6 +530,7 @@ jobs:
               a, b, d = "sha256:" + "a" * 64, "sha256:" + "b" * 64, "sha256:" + "d" * 64
               base = "kindest/node:v0.0.0@sha256:" + "c" * 64
               approved = ("python3.13",)
+              approved_advisories = (("sudo", "CVE-2026-150135"),)
 
               def row(vid, pkg, ver, layer, fixed="", purl=True, arch="amd64", distro="debian-13.6"):
                   vuln = {"VulnerabilityID": vid, "PkgName": pkg, "InstalledVersion": ver, "Severity": "HIGH",
@@ -545,6 +570,12 @@ jobs:
                    up, built([row("CVE-3", "python3.13", "3.13.5-2", b)]), 0, "report_only", "approved-unfixed", 1),
                   ("approved project package with a fixed version blocks",
                    up, built([row("CVE-3", "python3.13", "3.13.5-2", b, fixed="3.13.5-3")]), 1, "blocked", "project", 1),
+                  ("approved project advisory without a fix is reported",
+                   up, built([row("CVE-2026-150135", "sudo", "1.9.16p2-3+deb13u5", b)]), 0, "report_only", "approved-unfixed", 1),
+                  ("different unfixed advisory on an advisory-approved package blocks",
+                   up, built([row("CVE-2026-999999", "sudo", "1.9.16p2-3+deb13u5", b)]), 1, "blocked", "project", 1),
+                  ("approved project advisory with a fixed version blocks",
+                   up, built([row("CVE-2026-150135", "sudo", "1.9.16p2-3+deb13u5", b, fixed="1.9.16p2-3+deb13u6")]), 1, "blocked", "project", 1),
                   ("unlisted project package blocks",
                    up, built([row("CVE-4", "libexpat1", "2.9.0-1", b)]), 1, "blocked", "project", 1),
                   ("upgraded package with an epoch keeping an inherited unfixed advisory is reported",
@@ -647,7 +678,7 @@ jobs:
                       want_reason = rest[0] if rest else None
                       for label, data in (("up.json", upstream), ("built.json", built_scan)):
                           (tmp / label).write_text(data if isinstance(data, str) else json.dumps(data), encoding="utf-8")
-                      rc, report = attribute(tmp / "up.json", tmp / "built.json", base, approved)
+                      rc, report = attribute(tmp / "up.json", tmp / "built.json", base, approved, approved_advisories)
                       if want_class is None:  # a refusal keeps every readable built row as unknown, and nothing else
                           want_class, want_count = "unknown", sum(1 for _ in readable_rows(tmp / "built.json"))
                           ok_rest = sum(report["counts"].values()) == report["counts"]["unknown"]
@@ -670,6 +701,19 @@ jobs:
                       ("tag-only base fails", {"base": "kindest/node:v0.0.0"}, "invalid_disposition"),
                       ("unquoted date fails", {"reviewed": datetime.date(2026, 11, 21)}, "invalid_disposition"),
                       ("package pattern instead of a name fails", {"unfixed-project-packages": ["python3.*"]}, "invalid_disposition"),
+                      ("valid unfixed-project-advisories entry is accepted",
+                       {"unfixed-project-advisories": [{"package": "sudo", "advisory": "CVE-2026-150135"}]}, None),
+                      ("unknown key in unfixed-project-advisories fails",
+                       {"unfixed-project-advisories": [{"package": "sudo", "advisory": "CVE-2026-150135", "extra": "x"}]}, "invalid_disposition"),
+                      ("duplicate entry in unfixed-project-advisories fails",
+                       {"unfixed-project-advisories": [{"package": "sudo", "advisory": "CVE-2026-150135"},
+                                                       {"package": "sudo", "advisory": "CVE-2026-150135"}]}, "invalid_disposition"),
+                      ("malformed advisory id in unfixed-project-advisories fails",
+                       {"unfixed-project-advisories": [{"package": "sudo", "advisory": "CVE-2026-*"}]}, "invalid_disposition"),
+                      ("non-list unfixed-project-advisories fails",
+                       {"unfixed-project-advisories": "sudo"}, "invalid_disposition"),
+                      ("missing package key in unfixed-project-advisories fails",
+                       {"unfixed-project-advisories": [{"advisory": "CVE-2026-150135"}]}, "invalid_disposition"),
                   ]
                   import yaml
                   for name, change, want in policy_cases:
@@ -704,9 +748,12 @@ jobs:
               try:
                   entry = disposition(policy_path, dockerfile, today)
               except Refusal as exc:
-                  empty = {"schema": "kind-harness-attribution.v2", "base": "", "approved_unfixed_packages": []}
+                  empty = {"schema": "kind-harness-attribution.v2", "base": "", "approved_unfixed_packages": [],
+                           "approved_unfixed_advisories": []}
                   return {}, 1, refusal_report(empty, exc, built_path)
-              rc, report = attribute(upstream_path, built_path, entry["base"], tuple(entry["unfixed-project-packages"]))
+              advisory_pairs = tuple((a["package"], a["advisory"]) for a in entry.get("unfixed-project-advisories", ()))
+              rc, report = attribute(upstream_path, built_path, entry["base"],
+                                     tuple(entry["unfixed-project-packages"]), advisory_pairs)
               return entry, rc, report
 
 
@@ -720,8 +767,12 @@ jobs:
                   except Refusal as exc:
                       print(f"::error::Kind harness disposition refused: {exc.reason}: {clean(exc.detail)}")
                       return 1
+                  advisories_text = ", ".join(
+                      f"{a['package']}:{a['advisory']}" for a in entry.get("unfixed-project-advisories", ())
+                  ) or "none"
                   print(f"Disposition for {argv[2]}: base {entry['base']}, owner {clean(entry['owner'])}, "
-                        f"review by {entry['review-by']}, unfixed project packages {', '.join(entry['unfixed-project-packages'])}")
+                        f"review by {entry['review-by']}, unfixed project packages {', '.join(entry['unfixed-project-packages'])}, "
+                        f"unfixed project advisories {advisories_text}")
                   with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
                       handle.write(f"base={entry['base']}\n")
                   return 0

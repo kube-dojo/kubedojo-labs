@@ -17,7 +17,8 @@ misconfigurations:
 #   with the same advisory reported for the same name, architecture and
 #   distribution in the digest and no fixed version for the upgrade;
 # - approved-unfixed: a Debian package the digest does not ship, named exactly
-#   in unfixed-project-packages, while Trivy reports no fixed version.
+#   in unfixed-project-packages or paired by {package, advisory} in
+#   unfixed-project-advisories, while Trivy reports no fixed version.
 # Every finding in a later (suffix) layer is project content, attributed only
 # by the inherited-upgrade and approved-unfixed rules, and blocks otherwise
 # (including downgrades, same-version rewrites and a fixed version on an
@@ -45,15 +46,16 @@ inherited-base-images:
     review-by: "2027-01-16"
     # python3 (with libexpat1) serves the lab scripts and the step driver in
     # the node; these Debian builds have HIGH advisories without fixes.
-    # The step driver and the labs use sudo; its unfixed advisory concerns the
-    # central log server (sudo_logsrvd), which never runs here.
     unfixed-project-packages:
       - python3.13
       - python3.13-minimal
       - libpython3.13-minimal
       - libpython3.13-stdlib
       - libexpat1
-      - sudo
+    # The step driver and labs use sudo; CVE-2026-150135 affects sudo_logsrvd, which never runs here.
+    unfixed-project-advisories:
+      - package: sudo
+        advisory: CVE-2026-150135
     statement: >-
       The kind v0.33.0 default node image for Kubernetes 1.37.0, the latest
       stable kind release. Its distribution packages and compiled runtime
