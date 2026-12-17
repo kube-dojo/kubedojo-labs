@@ -15,7 +15,7 @@ permissions:
 # fork boundary, so both image scans run only for same-repository heads.
 jobs:
   scan:
-    uses: agentic-machinery/machinery/.github/workflows/fleet-security.yml@12f0ce5664024b1680ec9ffbfa1a2c6a4b078705
+    uses: agentic-machinery/machinery/.github/workflows/fleet-security.yml@dbbe6af8156d0106ce4e81133afc755d6ba777b7 # machinery PR #2169
     with:
       run-actionlint: true
       run-zizmor: true
