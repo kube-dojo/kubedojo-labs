@@ -27,6 +27,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     tmux vim nano tree less \
     apparmor apparmor-utils selinux-utils policycoreutils \
     tar gzip cpio file \
+    login passwd \
     && rm -rf /var/lib/apt/lists/*
 
 # Don't let units that can never work in a container leave the boot
