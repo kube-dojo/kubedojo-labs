@@ -1,4 +1,7 @@
 #!/bin/bash
-kubectl delete pod broken-app -n images-lab --grace-period=0 --force
-kubectl run broken-app --image=nginx:1.25 -n images-lab
-kubectl wait --for=condition=Ready pod/broken-app -n images-lab --timeout=60s
+set -euo pipefail
+kubectl wait -n images-lab --for=create pod -l app=broken-app --timeout=45s
+kubectl get pods -n images-lab -l app=broken-app
+kubectl describe pod -n images-lab -l app=broken-app
+kubectl set image deployment/broken-app nginx=nginx:alpine -n images-lab
+kubectl rollout status deployment/broken-app -n images-lab --timeout=90s

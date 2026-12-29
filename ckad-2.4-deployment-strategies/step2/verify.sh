@@ -1,19 +1,30 @@
 #!/bin/bash
-if id 'ubuntu' &>/dev/null; then USER_HOME='/home/ubuntu'; else USER_HOME='/root'; fi
-#!/bin/bash
-TYPE=$(kubectl get deployment recreate-app -n strategy-lab -o jsonpath='{.spec.strategy.type}' 2>/dev/null)
-if [ "$TYPE" != "Recreate" ]; then
-  echo "FAIL: Strategy should be Recreate, got: $TYPE"
-  exit 1
-fi
-IMG=$(kubectl get deployment recreate-app -n strategy-lab -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null)
-if [ "$IMG" != "httpd:2.4.59" ]; then
-  echo "FAIL: Image should be httpd:2.4.59"
-  exit 1
-fi
-if [ ! -f $USER_HOME/recreate-strategy.txt ]; then
-  echo "FAIL: $USER_HOME/recreate-strategy.txt not found"
-  exit 1
-fi
+set -euo pipefail
+USER_HOME=$HOME
+if id ubuntu &>/dev/null; then USER_HOME=/home/ubuntu; fi
+deployment=$(kubectl get deployment drill2 -n strategies -o json)
+jq -e --arg image 'nginx:1.26' '
+  .metadata.annotations["deployment.kubernetes.io/revision"] == "2" and
+  .spec.paused != true and .spec.replicas == 3 and
+  (.spec.template.spec.containers | length == 1) and
+  .spec.template.spec.containers[0].name == "nginx" and
+  .spec.template.spec.containers[0].image == $image and
+  .metadata.generation == .status.observedGeneration and
+  .status.replicas == 3 and .status.updatedReplicas == 3 and
+  .status.readyReplicas == 3 and .status.availableReplicas == 3 and
+  .spec.strategy.type == "Recreate" and .spec.strategy.rollingUpdate == null and
+  .spec.selector.matchLabels == {"app":"drill2"} and .spec.template.metadata.labels.app == "drill2"
+' <<< "$deployment" >/dev/null
+
+uid=$(jq -er '.metadata.uid' <<< "$deployment")
+kubectl get replicasets -n strategies -o json | jq -e --arg uid "$uid" '
+  [ .items[] | select(any(.metadata.ownerReferences[]?; .controller and .uid == $uid)) |
+    [.metadata.annotations["deployment.kubernetes.io/revision"],
+     .spec.template.spec.containers[0].image, .spec.replicas] ] | sort ==
+  [["1","nginx:1.25",0],["2","nginx:1.26",3]]
+' >/dev/null
+kubectl get service drill2 -n strategies -o json | jq -e '
+  .spec.selector == {"app":"drill2"} and .spec.ports[0].port == 80 and .spec.ports[0].targetPort == 80
+' >/dev/null
+[[ $(cat "$USER_HOME/recreate-strategy.txt") == Recreate ]]
 echo "PASS"
-exit 0

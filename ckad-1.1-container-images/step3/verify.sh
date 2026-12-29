@@ -1,21 +1,23 @@
 #!/bin/bash
-if id 'ubuntu' &>/dev/null; then USER_HOME='/home/ubuntu'; else USER_HOME='/root'; fi
-#!/bin/bash
-for i in $(seq 1 30); do
-  STATUS=$(kubectl get pod broken-app -n images-lab -o jsonpath='{.status.phase}' 2>/dev/null)
-  [ "$STATUS" = "Running" ] && break
-  sleep 2
-done
-if [ "$STATUS" != "Running" ]; then
-  echo "FAIL: broken-app should be Running, got: $STATUS"
-  exit 1
-fi
+set -euo pipefail
+deployment=$(kubectl get deployment broken-app -n images-lab -o json)
+jq -e --arg image 'nginx:alpine' '
+  .metadata.annotations["deployment.kubernetes.io/revision"] == "2" and
+  .spec.paused != true and .spec.replicas == 1 and
+  (.spec.template.spec.containers | length == 1) and
+  .spec.template.spec.containers[0].name == "nginx" and
+  .spec.template.spec.containers[0].image == $image and
+  .metadata.generation == .status.observedGeneration and
+  .status.replicas == 1 and .status.updatedReplicas == 1 and
+  .status.readyReplicas == 1 and .status.availableReplicas == 1
+' <<< "$deployment" >/dev/null
 
-IMG=$(kubectl get pod broken-app -n images-lab -o jsonpath='{.spec.containers[0].image}' 2>/dev/null)
-if [[ "$IMG" == *"nonexistent"* ]]; then
-  echo "FAIL: broken-app still has the broken image"
-  exit 1
-fi
+uid=$(jq -er '.metadata.uid' <<< "$deployment")
+kubectl get replicasets -n images-lab -o json | jq -e --arg uid "$uid" '
+  [ .items[] | select(any(.metadata.ownerReferences[]?; .controller and .uid == $uid)) |
+    [.metadata.annotations["deployment.kubernetes.io/revision"],
+     .spec.template.spec.containers[0].image, .spec.replicas] ] | sort ==
+  [["1","nginx:nonexistent",0],["2","nginx:alpine",1]]
+' >/dev/null
 
-echo "PASS: broken-app fixed and running"
-exit 0
+echo "PASS"

@@ -1,22 +1,29 @@
-# Create PVs and PVCs
+# Mount four storage sources
 
-PersistentVolumes (PVs) represent storage in the cluster. PersistentVolumeClaims (PVCs) are requests for storage by users.
+Save the manifest for Pod `report-stack` in `$HOME/report-stack.yaml` and apply it in `volumes-lab`. Set `fsGroup: 1000`.
 
-## Task
+Use init container `write-report` with `busybox:1.36` and these volumes.
 
-1. Create a PersistentVolume named `pv-data` with:
-   - Capacity: `1Gi`
-   - AccessMode: `ReadWriteOnce`
-   - hostPath: `/data/pv-data`
-   - storageClassName: `manual`
+| Volume | Source | Init mount |
+| --- | --- | --- |
+| `generated-site` | `emptyDir` | `/site` |
+| `report-config` | ConfigMap `report-config` | `/config` read-only |
+| `report-token` | Secret `report-token`, mode `0400` | `/secret` read-only |
+| `audit` | PVC `report-audit-pvc` | `/audit` |
 
-2. Create a PersistentVolumeClaim named `pvc-data` in `volumes-lab` with:
-   - Request: `500Mi`
-   - AccessMode: `ReadWriteOnce`
-   - storageClassName: `manual`
+Read the mode, refresh interval and token byte count from the mounts. Write `/site/index.html` with these lines, substituting the values. Keep the token itself out of the report.
 
-3. Verify the PVC is Bound and save its status to `"$HOME"/pvc-status.txt`.
+```html
+<h1>KubeDojo Volume Lab</h1>
+<p>Mode: training</p>
+<p>Refresh: 60s</p>
+<p>Token length: 13</p>
+```
+
+Use the downward API to set `POD_UID` from `metadata.uid`. Append `pod-uid=$POD_UID` to `/audit/runs.log`.
+
+Run `web` with `nginx:1.27-alpine`. Mount only `generated-site` at `/usr/share/nginx/html` and `audit` at `/audit`. Wait for readiness and check the claim binding and both files from `web`.
 
 ## Hint
 
-PVCs bind to PVs when storageClassName, accessMode, and capacity match (PV capacity >= PVC request).
+Use `wc -c < /secret/token` for the length. The init container can access inputs that the web container never mounts.

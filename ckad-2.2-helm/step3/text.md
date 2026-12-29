@@ -1,18 +1,9 @@
-# Upgrade and Rollback Releases
+# Roll back to revision 1
 
-## Task
+Inspect the history of `web` in `helm-lab` and roll back to revision 1. Wait for `web-nginx` to finish rolling out. Check the stored values, Service and ready replicas.
 
-1. Upgrade the `web-app` release to use 2 replicas:
-   ```
-   helm upgrade web-app bitnami/nginx -n helm-lab --set replicaCount=2
-   ```
-2. Check the release history: `helm history web-app -n helm-lab`.
-3. Roll back to revision 1: `helm rollback web-app 1 -n helm-lab`.
-4. Save the revision number after rollback to `"$HOME"/helm-revision.txt`:
-   ```
-   helm list -n helm-lab -o json | ...
-   ```
+The rollback creates revision 3 with the two replicas and `ClusterIP` Service from revision 1.
 
 ## Hint
 
-After a rollback, the revision number increments (becomes 3 if you had 2 revisions). Use `helm list -n helm-lab` to check.
+Use `helm rollback web 1 -n helm-lab` and inspect `helm history web -n helm-lab --show-rollback-revision`.

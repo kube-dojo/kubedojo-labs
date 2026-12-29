@@ -1,6 +1,6 @@
 {
   "title": "CKAD 1.1: Container Images",
-  "description": "Work with container images \u2014 pull policies, private registries, image tags, and multi-stage concepts",
+  "description": "Work with container images \u2014 pull policies, image tags, digests, and failed pulls",
   "difficulty": "Intermediate",
   "time": "25 minutes",
   "details": {

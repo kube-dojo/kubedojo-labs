@@ -1,12 +1,9 @@
-# Create and Scale Deployments
+# Scale a Deployment
 
-## Task
+Create `webapp` in `ckad-deployments` with two replicas of `nginx:1.30.9-alpine`. Wait for readiness and inspect the rollout history. Scale to five replicas and wait again. Save the two ready counts, one per line in order, to `$HOME/ready-replicas.txt`.
 
-1. Create a deployment named `webapp` in `deploy-lab` with image `nginx:1.24` and 2 replicas.
-2. Verify all pods are running.
-3. Scale the deployment to 5 replicas.
-4. Save the number of ready replicas to `"$HOME"/ready-replicas.txt`.
+Compare the history before and after scaling. The replica count changes while the Pod template stays at revision 1.
 
 ## Hint
 
-Use `kubectl create deployment webapp --image=nginx:1.24 --replicas=2 -n deploy-lab` then `kubectl scale deployment webapp --replicas=5 -n deploy-lab`.
+Use `kubectl scale deployment/webapp -n ckad-deployments --replicas=5`. Read `.status.readyReplicas` with JSONPath.

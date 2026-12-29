@@ -1,23 +1,9 @@
-# Customize Releases with Values
+# Upgrade and reuse values
 
-## Task
+Upgrade `web` in `helm-lab` to three replicas. Keep `bitnami/nginx` at version `25.2.22` and reuse the stored values so the Service stays `ClusterIP`.
 
-1. Create a values file `"$HOME"/custom-values.yaml` with:
-   ```yaml
-   replicaCount: 3
-   service:
-     type: ClusterIP
-   ```
-2. Install a new release named `custom-app` in `helm-lab` using the bitnami/nginx chart with your custom values:
-   ```
-   helm install custom-app bitnami/nginx -n helm-lab -f "$HOME"/custom-values.yaml
-   ```
-3. Verify the deployment has 3 replicas.
-4. Save the Helm values for `custom-app` to `"$HOME"/custom-app-values.txt`:
-   ```
-   helm get values custom-app -n helm-lab
-   ```
+Wait for `web-nginx` to finish rolling out. Check that the release has revision 2 and that Helm's stored values agree with the Deployment and Service.
 
 ## Hint
 
-Use `helm get values <release> -n <ns>` to see the values used for an installation.
+Use `helm upgrade` with `--reuse-values --set replicaCount=3`. Inspect the release with `helm get values web -n helm-lab`.

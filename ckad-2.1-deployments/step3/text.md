@@ -1,12 +1,9 @@
-# Rollbacks and Revision History
+# Roll back twice
 
-## Task
+Inspect the history of `webapp` in `ckad-deployments`. Undo the last rollout to restore `nginx:1.31.11-alpine`. Wait for completion and inspect history again. Undo to revision 1 and wait for `nginx:1.30.9-alpine` to roll out.
 
-1. View the rollout history of `webapp`: `kubectl rollout history deployment/webapp -n deploy-lab`.
-2. Roll back to the previous revision: `kubectl rollout undo deployment/webapp -n deploy-lab`.
-3. Verify the image is back to `nginx:1.24`.
-4. Save the current image to `"$HOME"/rollback-image.txt`.
+Save the two restored images in order, one per line, to `$HOME/rollback-image.txt`. Check the final revision number. Kubernetes can reuse a ReplicaSet and give it a new revision.
 
 ## Hint
 
-`kubectl rollout undo` reverts to the previous revision. Use `kubectl rollout undo deployment/webapp --to-revision=N` for a specific revision.
+Use `kubectl rollout undo deployment/webapp -n ckad-deployments` followed by a second undo with `--to-revision=1`.

@@ -1,36 +1,36 @@
 #!/bin/bash
-mkdir -p "$HOME"/kustomize/overlays/staging
-mkdir -p "$HOME"/kustomize/overlays/production
-
-cat > "$HOME"/kustomize/overlays/staging/kustomization.yaml << 'YAML'
-resources:
-- ../../base
-namespace: staging
-namePrefix: staging-
-patches:
-- target:
-    kind: Deployment
-    name: myapp
-  patch: |
-    - op: replace
-      path: /spec/replicas
-      value: 2
+set -euo pipefail
+dir="$HOME/kustomize/overlays"
+mkdir -p "$dir/dev" "$dir/prod"
+cat > "$dir/dev/kustomization.yaml" <<'YAML'
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [../../base]
+namePrefix: dev-
+namespace: development
+images:
+- {name: nginx, newTag: "1.27-alpine"}
+configMapGenerator:
+- name: app-config
+  literals: [ENV=development, DEBUG=true]
 YAML
-
-cat > "$HOME"/kustomize/overlays/production/kustomization.yaml << 'YAML'
-resources:
-- ../../base
-namespace: production
+cat > "$dir/prod/kustomization.yaml" <<'YAML'
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [../../base]
 namePrefix: prod-
+namespace: production
 patches:
-- target:
+- patch: |-
+    apiVersion: apps/v1
     kind: Deployment
-    name: myapp
-  patch: |
-    - op: replace
-      path: /spec/replicas
-      value: 5
+    metadata: {name: web-app}
+    spec: {replicas: 3}
+images:
+- {name: nginx, newTag: "1.27"}
+configMapGenerator:
+- name: app-config
+  literals: [ENV=production, DEBUG=false]
 YAML
-
-kubectl kustomize "$HOME"/kustomize/overlays/staging/ > "$HOME"/staging-output.yaml
-kubectl kustomize "$HOME"/kustomize/overlays/production/ > "$HOME"/production-output.yaml
+kubectl kustomize "$dir/dev" > "$HOME/dev-output.yaml"
+kubectl kustomize "$dir/prod" > "$HOME/prod-output.yaml"

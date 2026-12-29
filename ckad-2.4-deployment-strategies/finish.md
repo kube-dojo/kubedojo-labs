@@ -3,7 +3,7 @@
 You have completed the Deployment Strategies lab. You now know how to:
 
 - Configure rolling update maxSurge and maxUnavailable
-- Use Recreate strategy for breaking changes
+- Observe the order of ReplicaSet changes with Recreate
 - Implement blue-green deployments with service switching
 
 ## Next Lab

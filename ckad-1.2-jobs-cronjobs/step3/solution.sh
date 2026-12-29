@@ -1,23 +1,11 @@
 #!/bin/bash
-cat <<YAML | kubectl apply -f -
-apiVersion: batch/v1
-kind: CronJob
-metadata:
-  name: reporter
-  namespace: jobs-lab
-spec:
-  schedule: "*/1 * * * *"
-  successfulJobsHistoryLimit: 3
-  jobTemplate:
-    spec:
-      template:
-        spec:
-          containers:
-          - name: reporter
-            image: busybox:1.36
-            command: ["sh", "-c", "echo Report generated at $(date)"]
-          restartPolicy: Never
-YAML
-kubectl get cronjob reporter -n jobs-lab -o jsonpath='{.spec.schedule}' > "$HOME"/cron-schedule.txt
-kubectl create job reporter-manual --from=cronjob/reporter -n jobs-lab
-kubectl wait --for=condition=complete job/reporter-manual -n jobs-lab --timeout=60s
+set -euo pipefail
+# Keep the date substitution in the container command.
+# shellcheck disable=SC2016
+kubectl create cronjob hourly-cleanup -n jobs-lab --image=busybox:1.36 \
+  --schedule='0 * * * *' -- sh -c 'echo "Cleanup at $(date)"'
+kubectl get cronjob hourly-cleanup -n jobs-lab -o jsonpath='{.spec.schedule}' > "$HOME/cron-schedule.txt"
+kubectl create job manual-cleanup --from=cronjob/hourly-cleanup -n jobs-lab
+kubectl wait --for=condition=Complete job/manual-cleanup -n jobs-lab --timeout=60s
+kubectl logs job/manual-cleanup -n jobs-lab
+kubectl get job manual-cleanup -n jobs-lab -o jsonpath='{.metadata.ownerReferences[0].name}{"\n"}'

@@ -1,14 +1,7 @@
-# Troubleshoot a Broken Deployment
+# Repair a stalled rollout
 
-The setup created `broken-deploy` in `deploy-lab` with a non-existent image. Fix it.
-
-## Task
-
-1. Check `broken-deploy` — pods should be in ImagePullBackOff.
-2. Fix the deployment by setting the image to `nginx:1.25`.
-3. Wait for all 3 replicas to be ready.
-4. Save the number of available replicas to `"$HOME"/fixed-replicas.txt`.
+Inspect `broken-deploy` in `ckad-deployments`. Identify the incorrect image in the Pod Events. Update the `nginx` container to `nginx:1.30.9-alpine`, wait for all three replicas to become available and save `status.availableReplicas` to `$HOME/fixed-replicas.txt`.
 
 ## Hint
 
-Use `kubectl set image deployment/broken-deploy nginx=nginx:1.25 -n deploy-lab` to fix the image.
+Use `kubectl describe pod -n ckad-deployments -l app=broken-deploy` and update the Deployment with `kubectl set image`.

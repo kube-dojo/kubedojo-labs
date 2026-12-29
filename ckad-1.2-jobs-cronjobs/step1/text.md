@@ -1,13 +1,13 @@
-# Create and Configure Jobs
+# Run a one-time backup Job
 
-A Job creates one or more pods and ensures a specified number of them successfully terminate.
+Create `db-backup` in `jobs-lab` using `busybox:1.36`. Run this command in the container.
 
-## Task
+```sh
+sh -c "echo 'Backing up database' && sleep 5 && echo 'Backup complete'"
+```
 
-1. Create a Job named `countdown` in the `jobs-lab` namespace that runs `busybox:1.36` with command `sh -c "for i in 5 4 3 2 1; do echo $i; sleep 1; done; echo Done"`.
-2. Wait for the Job to complete.
-3. Save the logs from the Job's pod to `"$HOME"/countdown-logs.txt`.
+Wait for the Job to complete. Save both log lines to `$HOME/backup-logs.txt`. Check the Pod phase and the Job's completion condition.
 
 ## Hint
 
-Use `kubectl create job countdown --image=busybox:1.36 -n jobs-lab -- sh -c "for i in 5 4 3 2 1; do echo \$i; sleep 1; done; echo Done"`.
+Use `kubectl create job` with `--` before the command. Read logs with `kubectl logs job/db-backup -n jobs-lab`.

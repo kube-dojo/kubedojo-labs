@@ -1,18 +1,26 @@
 #!/bin/bash
-if id 'ubuntu' &>/dev/null; then USER_HOME='/home/ubuntu'; else USER_HOME='/root'; fi
-#!/bin/bash
-for i in $(seq 1 30); do
-  READY=$(kubectl get deployment webapp -n deploy-lab -o jsonpath='{.status.readyReplicas}' 2>/dev/null)
-  [ "$READY" = "5" ] && break
-  sleep 2
-done
-if [ "$READY" != "5" ]; then
-  echo "FAIL: webapp should have 5 ready replicas, got: $READY"
-  exit 1
-fi
-if [ ! -f $USER_HOME/ready-replicas.txt ]; then
-  echo "FAIL: $USER_HOME/ready-replicas.txt not found"
-  exit 1
-fi
+set -euo pipefail
+USER_HOME=$HOME
+if id ubuntu &>/dev/null; then USER_HOME=/home/ubuntu; fi
+deployment=$(kubectl get deployment webapp -n ckad-deployments -o json)
+jq -e --arg image 'nginx:1.30.9-alpine' '
+  .metadata.annotations["deployment.kubernetes.io/revision"] == "1" and
+  .spec.paused != true and .spec.replicas == 5 and
+  (.spec.template.spec.containers | length == 1) and
+  .spec.template.spec.containers[0].name == "nginx" and
+  .spec.template.spec.containers[0].image == $image and
+  .metadata.generation == .status.observedGeneration and
+  .status.replicas == 5 and .status.updatedReplicas == 5 and
+  .status.readyReplicas == 5 and .status.availableReplicas == 5 and
+  .spec.selector.matchLabels == {"app":"webapp"} and .spec.template.metadata.labels.app == "webapp"
+' <<< "$deployment" >/dev/null
+
+uid=$(jq -er '.metadata.uid' <<< "$deployment")
+kubectl get replicasets -n ckad-deployments -o json | jq -e --arg uid "$uid" '
+  [ .items[] | select(any(.metadata.ownerReferences[]?; .controller and .uid == $uid)) |
+    [.metadata.annotations["deployment.kubernetes.io/revision"],
+     .spec.template.spec.containers[0].image, .spec.replicas] ] | sort ==
+  [["1","nginx:1.30.9-alpine",5]]
+' >/dev/null
+printf '2\n5\n' | cmp - "$USER_HOME/ready-replicas.txt"
 echo "PASS"
-exit 0

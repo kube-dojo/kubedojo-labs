@@ -3,7 +3,7 @@
 You have completed the Container Images lab. You now know how to:
 
 - Configure different imagePullPolicy values
-- Pin and update image tags on deployments
+- Compare default pull policies for tags and digests
 - Diagnose and fix ImagePullBackOff errors
 
 ## Next Lab

@@ -1,15 +1,9 @@
-# Apply Kustomize Overlays to the Cluster
+# Apply the overlays
 
-## Task
+Apply both overlays with `kubectl apply -k`. Wait for `dev-web-app` in `development` and `prod-web-app` in `production` to finish rolling out. Check that the Services select the right Pods and that each container sees its own `ENV` and `DEBUG` values.
 
-1. Apply the staging overlay: `kubectl apply -k "$HOME"/kustomize/overlays/staging/`
-2. Apply the production overlay: `kubectl apply -k "$HOME"/kustomize/overlays/production/`
-3. Verify staging has 2 replicas and production has 5 replicas.
-4. Save the staging deployment name to `"$HOME"/staging-deploy-name.txt`:
-   ```
-   kubectl get deployments -n staging -o jsonpath='{.items[0].metadata.name}'
-   ```
+Save the name of the development Deployment to `$HOME/dev-deploy-name.txt`.
 
 ## Hint
 
-Use `kubectl apply -k <dir>` to apply a kustomization directory directly.
+Use `kubectl exec -n development deployment/dev-web-app -- printenv ENV DEBUG` to check the values in a running container.

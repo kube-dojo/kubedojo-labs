@@ -1,43 +1,14 @@
-# Create Overlays for Different Environments
+# Render development and production overlays
 
-## Task
+Create `dev` and `prod` under `$HOME/kustomize/overlays`. In each `kustomization.yaml`, reference `../../base`, set the namespace and name prefix, use `images` to change the nginx tag and generate `app-config` with `configMapGenerator`.
 
-1. Create `"$HOME"/kustomize/overlays/staging/kustomization.yaml`:
-   ```yaml
-   resources:
-   - ../../base
-   namespace: staging
-   namePrefix: staging-
-   patches:
-   - target:
-       kind: Deployment
-       name: myapp
-     patch: |
-       - op: replace
-         path: /spec/replicas
-         value: 2
-   ```
+| Overlay | Namespace | Prefix | Tag | Replicas | Literals |
+| --- | --- | --- | --- | --- | --- |
+| `dev` | `development` | `dev-` | `1.27-alpine` | 1 | `ENV=development`, `DEBUG=true` |
+| `prod` | `production` | `prod-` | `1.27` | 3 | `ENV=production`, `DEBUG=false` |
 
-2. Create `"$HOME"/kustomize/overlays/production/kustomization.yaml`:
-   ```yaml
-   resources:
-   - ../../base
-   namespace: production
-   namePrefix: prod-
-   patches:
-   - target:
-       kind: Deployment
-       name: myapp
-     patch: |
-       - op: replace
-         path: /spec/replicas
-         value: 5
-   ```
-
-3. Build both overlays and save outputs:
-   - `kubectl kustomize "$HOME"/kustomize/overlays/staging/ > "$HOME"/staging-output.yaml`
-   - `kubectl kustomize "$HOME"/kustomize/overlays/production/ > "$HOME"/production-output.yaml`
+Use a patch in production to change the replica count. Render both overlays into `$HOME/dev-output.yaml` and `$HOME/prod-output.yaml`. Check that each Deployment refers to its own generated ConfigMap with a hash suffix.
 
 ## Hint
 
-Overlays reference the base with `resources: [../../base]` and add environment-specific changes.
+Target `web-app` in the patch. Kustomize applies the name prefix after the patch.

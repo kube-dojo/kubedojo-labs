@@ -3,10 +3,9 @@
 In this lab you will create Jobs for one-off batch processing and CronJobs for scheduled tasks. These are common CKAD exam topics.
 
 **What you will learn:**
-- Create Jobs with completions and parallelism
+- Create indexed Jobs with completions and parallelism
 - Create CronJobs with cron schedules
 - Handle Job failures and backoff limits
-- Troubleshoot stuck Jobs
 
 **Time:** 30 minutes
 

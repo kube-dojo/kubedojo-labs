@@ -4,7 +4,7 @@ In this lab you will implement different deployment strategies. Understanding wh
 
 **What you will learn:**
 - Configure maxSurge and maxUnavailable for rolling updates
-- Use Recreate strategy for breaking changes
+- Use Recreate when two versions cannot run together
 - Implement blue-green deployments with service switching
 
 **Time:** 35 minutes

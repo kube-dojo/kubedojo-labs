@@ -1,17 +1,15 @@
-# Use Parallelism and Completions
+# Process six indexed items
 
-Jobs can run multiple pods in parallel and require a specific number of successful completions.
+Create Job `parallel-process` in `jobs-lab` with `completionMode: Indexed`, six completions and parallelism two. Use `restartPolicy: Never` and a `worker` container running `busybox:1.36`.
 
-## Task
+Each worker should print its own index, then wait three seconds.
 
-1. Create a Job named `parallel-job` in `jobs-lab` with:
-   - Image: `busybox:1.36`
-   - Command: `sh -c "echo Processing item; sleep 5; echo Done"`
-   - `completions: 4`
-   - `parallelism: 2`
-2. Wait for all 4 completions.
-3. Save the total number of succeeded pods to `"$HOME"/parallel-count.txt`.
+```sh
+sh -c 'echo Processing item $JOB_COMPLETION_INDEX && sleep 3'
+```
+
+Wait for completion. Inspect `status.completedIndexes` and save `status.succeeded` to `$HOME/parallel-count.txt`.
 
 ## Hint
 
-You need to write YAML for this — there is no imperative flag for completions/parallelism. Generate a base with `kubectl create job parallel-job --image=busybox:1.36 --dry-run=client -o yaml`, then add `completions` and `parallelism` under `spec`.
+Quote the heredoc delimiter so the shell in the Pod expands `$JOB_COMPLETION_INDEX`.

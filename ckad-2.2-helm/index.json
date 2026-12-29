@@ -16,13 +16,13 @@
         "solution": "step1/solution.sh"
       },
       {
-        "title": "Customize releases with values",
+        "title": "Upgrade and reuse values",
         "text": "step2/text.md",
         "verify": "step2/verify.sh",
         "solution": "step2/solution.sh"
       },
       {
-        "title": "Upgrade and rollback releases",
+        "title": "Roll back to revision 1",
         "text": "step3/text.md",
         "verify": "step3/verify.sh",
         "solution": "step3/solution.sh"

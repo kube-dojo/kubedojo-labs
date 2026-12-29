@@ -1,11 +1,11 @@
 # Volumes for Developers
 
-In this lab you will work with Kubernetes volumes to persist data across container restarts. Understanding volumes is crucial for CKAD — you will encounter PVC creation and mounting frequently.
+In this lab you will work with Kubernetes volumes to compare temporary and persistent data across Pod replacement. Understanding volumes is crucial for CKAD — you will encounter PVC creation and mounting frequently.
 
 **What you will learn:**
 - emptyDir for temporary shared storage
-- hostPath for node-level storage
-- PersistentVolume and PersistentVolumeClaim lifecycle
+- ConfigMap and Secret mounts for report inputs
+- PersistentVolumeClaim binding and data survival
 
 **Time:** 30 minutes
 
