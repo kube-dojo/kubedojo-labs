@@ -3,8 +3,8 @@
 In this lab you will use Helm to install, configure, upgrade, and roll back applications. Helm is part of the CKAD exam curriculum.
 
 **What you will learn:**
-- Add repositories and search for charts
-- Install releases with custom values
+- Add a repository and inspect a pinned chart with Helm v4.3.3
+- Install a release with custom values
 - Upgrade and rollback releases
 
 **Time:** 30 minutes

@@ -1,51 +1,12 @@
-# Create a Base Kustomization
+# Build a base
 
-## Task
+In `$HOME/kustomize/base`, write `deployment.yaml`, `service.yaml` and a `kustomization.yaml` that lists both as resources.
 
-1. Create directory `"$HOME"/kustomize/base/`.
-2. Create `"$HOME"/kustomize/base/deployment.yaml`:
-   ```yaml
-   apiVersion: apps/v1
-   kind: Deployment
-   metadata:
-     name: myapp
-   spec:
-     replicas: 1
-     selector:
-       matchLabels:
-         app: myapp
-     template:
-       metadata:
-         labels:
-           app: myapp
-       spec:
-         containers:
-         - name: myapp
-           image: nginx:1.25
-           ports:
-           - containerPort: 80
-   ```
-3. Create `"$HOME"/kustomize/base/service.yaml`:
-   ```yaml
-   apiVersion: v1
-   kind: Service
-   metadata:
-     name: myapp
-   spec:
-     selector:
-       app: myapp
-     ports:
-     - port: 80
-       targetPort: 80
-   ```
-4. Create `"$HOME"/kustomize/base/kustomization.yaml`:
-   ```yaml
-   resources:
-   - deployment.yaml
-   - service.yaml
-   ```
-5. Build and verify: `kubectl kustomize "$HOME"/kustomize/base/` — save output to `"$HOME"/base-output.yaml`.
+- Deployment `web-app` has one replica, selector and Pod label `app: web`, and container `nginx` with image `nginx:1.25` and port 80. Use `envFrom` with a `configMapRef` named `app-config`.
+- Service `web-app` selects `app: web` and exposes port 80.
+
+Render the base with `kubectl kustomize` and save it to `$HOME/base-output.yaml`. Inspect the ConfigMap reference. The overlays will generate the ConfigMap.
 
 ## Hint
 
-`kubectl kustomize <dir>` renders the kustomization without applying it.
+Set `resources: [deployment.yaml, service.yaml]` in the base kustomization.

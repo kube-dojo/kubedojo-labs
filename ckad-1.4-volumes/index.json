@@ -1,6 +1,6 @@
 {
   "title": "CKAD 1.4: Volumes for Developers",
-  "description": "Work with emptyDir, hostPath, PersistentVolumes, and PersistentVolumeClaims from a developer perspective",
+  "description": "Share data with emptyDir, ConfigMaps, Secrets and PersistentVolumeClaims",
   "difficulty": "Intermediate",
   "time": "30 minutes",
   "details": {
@@ -10,19 +10,19 @@
     },
     "steps": [
       {
-        "title": "Use emptyDir and hostPath volumes",
+        "title": "Prepare the report inputs",
         "text": "step1/text.md",
         "verify": "step1/verify.sh",
         "solution": "step1/solution.sh"
       },
       {
-        "title": "Create PVs and PVCs",
+        "title": "Mount four storage sources",
         "text": "step2/text.md",
         "verify": "step2/verify.sh",
         "solution": "step2/solution.sh"
       },
       {
-        "title": "Mount PVCs in pods",
+        "title": "Test persistence across Pod replacement",
         "text": "step3/text.md",
         "verify": "step3/verify.sh",
         "solution": "step3/solution.sh"

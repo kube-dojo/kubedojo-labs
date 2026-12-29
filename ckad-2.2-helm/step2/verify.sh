@@ -1,18 +1,30 @@
 #!/bin/bash
-if id 'ubuntu' &>/dev/null; then USER_HOME='/home/ubuntu'; else USER_HOME='/root'; fi
-#!/bin/bash
-RELEASE=$(helm list -n helm-lab -o json 2>/dev/null | grep -o '"custom-app"' | head -1)
-if [ -z "$RELEASE" ]; then
-  echo "FAIL: custom-app release not found"
-  exit 1
-fi
-if [ ! -f $USER_HOME/custom-values.yaml ]; then
-  echo "FAIL: $USER_HOME/custom-values.yaml not found"
-  exit 1
-fi
-if [ ! -f $USER_HOME/custom-app-values.txt ]; then
-  echo "FAIL: $USER_HOME/custom-app-values.txt not found"
-  exit 1
-fi
+set -euo pipefail
+[[ $(helm version --template '{{.Version}}') == v4.3.3 ]]
+history=$(helm history web -n helm-lab -o json)
+jq -e '
+  map(.revision) == [1, 2] and
+  all(.[]; .chart == "nginx-25.2.22") and
+  .[-1].status == "deployed"
+' <<< "$history" >/dev/null
+helm get values web -n helm-lab --revision 1 -o json | jq -e '
+  .replicaCount == 2 and .service.type == "ClusterIP"
+' >/dev/null
+helm get values web -n helm-lab --revision 2 -o json | jq -e '
+  .replicaCount == 3 and .service.type == "ClusterIP"
+' >/dev/null
+deployment=$(kubectl get deployment web-nginx -n helm-lab -o json)
+jq -e '
+  .metadata.annotations["meta.helm.sh/release-name"] == "web" and
+  .metadata.annotations["meta.helm.sh/release-namespace"] == "helm-lab" and
+  .spec.template.metadata.labels["app.kubernetes.io/instance"] == "web" and
+  .spec.replicas == 3 and .metadata.generation == .status.observedGeneration and
+  .status.updatedReplicas == 3 and .status.replicas == 3 and
+  .status.readyReplicas == 3 and .status.availableReplicas == 3
+' <<< "$deployment" >/dev/null
+kubectl get service web-nginx -n helm-lab -o json | jq -e --argjson deployment "$deployment" '
+  .metadata.annotations["meta.helm.sh/release-name"] == "web" and
+  .metadata.annotations["meta.helm.sh/release-namespace"] == "helm-lab" and
+  .spec.type == "ClusterIP" and .spec.selector == $deployment.spec.selector.matchLabels
+' >/dev/null
 echo "PASS"
-exit 0

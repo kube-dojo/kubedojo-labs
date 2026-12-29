@@ -4,7 +4,7 @@ In this lab you will use Kustomize — built into kubectl — to manage configur
 
 **What you will learn:**
 - Create base kustomizations with resources
-- Build overlays that patch base resources
+- Build overlays that patch replicas, override images and generate ConfigMaps
 - Apply kustomize output with `kubectl apply -k`
 
 **Time:** 30 minutes

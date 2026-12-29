@@ -1,20 +1,9 @@
-# Configure Rolling Update Parameters
+# Watch a rolling update
 
-The default strategy is RollingUpdate. You can control the speed and safety of rollouts with `maxSurge` and `maxUnavailable`.
+Create `rolling-demo` in `strategies` with four replicas of `nginx:1.25`, selector and Pod label `app: rolling` and an HTTP readiness probe on `/` at port 80. Use `RollingUpdate` with `maxSurge: 1`, `maxUnavailable: 0` and `minReadySeconds: 5`.
 
-## Task
-
-Create a deployment named `rolling-app` in `strategy-lab` with:
-- Image: `nginx:1.24`
-- Replicas: 4
-- Strategy: RollingUpdate
-- `maxSurge: 1`
-- `maxUnavailable: 0`
-
-Then update the image to `nginx:1.25` and observe that pods are replaced one at a time (zero downtime).
-
-Save the strategy type to `"$HOME"/strategy-type.txt`.
+Wait for the initial rollout. Update the `nginx` container to `nginx:1.26` and observe both ReplicaSets. Wait for the rollout to finish and save the strategy type to `$HOME/strategy-type.txt`.
 
 ## Hint
 
-Set `maxUnavailable: 0` to ensure no pods are removed before new ones are ready. `maxSurge: 1` means only 1 extra pod is created at a time. Check with `kubectl get deployment rolling-app -n strategy-lab -o jsonpath='{.spec.strategy.type}'`.
+The controller can request five replicas at once. A new Pod must stay ready for five seconds to count as available. This budget controls availability during the rollout. Requests can still fail.

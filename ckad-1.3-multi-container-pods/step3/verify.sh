@@ -1,29 +1,23 @@
 #!/bin/bash
-if id 'ubuntu' &>/dev/null; then USER_HOME='/home/ubuntu'; else USER_HOME='/root'; fi
-#!/bin/bash
-for i in $(seq 1 30); do
-  STATUS=$(kubectl get pod adapter-pod -n multi-lab -o jsonpath='{.status.phase}' 2>/dev/null)
-  [ "$STATUS" = "Running" ] && break
-  sleep 2
+set -euo pipefail
+pod=$(kubectl get pod adapter-pod -n multi-lab -o json)
+jq -e '
+  def container($name):
+    .name == $name and .image == "busybox:1.36" and
+    any(.volumeMounts[]?; .name == "metrics" and .mountPath == "/metrics");
+  .status.phase == "Running" and
+  any(.status.conditions[]?; .type == "Ready" and .status == "True") and
+  any(.spec.volumes[]; .name == "metrics" and .emptyDir != null) and
+  (.spec.containers | length == 2) and
+  any(.spec.containers[]; container("app")) and
+  any(.spec.containers[]; container("transformer"))
+' <<< "$pod" >/dev/null
+formatted=$(kubectl exec -n multi-lab adapter-pod -c transformer -- tail -n 2 /metrics/formatted.log)
+raw=$(kubectl exec -n multi-lab adapter-pod -c app -- cat /metrics/raw.log)
+mapfile -t lines <<< "$formatted"
+[[ ${#lines[@]} == 2 && ${lines[0]} != "${lines[1]}" ]]
+for line in "${lines[@]}"; do
+  [[ $line =~ ^METRIC:\ [0-9]+\ cpu_usage\ [0-9]{1,2}$ ]]
+  grep -Fxq "${line#METRIC: }" <<< "$raw"
 done
-if [ "$STATUS" != "Running" ]; then
-  echo "FAIL: adapter-pod not Running"
-  exit 1
-fi
-
-CONTAINERS=$(kubectl get pod adapter-pod -n multi-lab -o jsonpath='{.spec.containers[*].name}' 2>/dev/null)
-if [[ "$CONTAINERS" != *"app"* ]] || [[ "$CONTAINERS" != *"transformer"* ]]; then
-  echo "FAIL: Should have containers app and transformer"
-  exit 1
-fi
-
-# Give time for data to flow
-sleep 8
-RAW=$(kubectl exec adapter-pod -n multi-lab -c app -- cat /metrics/raw.log 2>/dev/null | head -1)
-if [ -z "$RAW" ]; then
-  echo "FAIL: raw.log should have content"
-  exit 1
-fi
-
 echo "PASS"
-exit 0

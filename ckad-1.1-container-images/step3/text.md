@@ -1,14 +1,9 @@
-# Troubleshoot ImagePullBackOff Errors
+# Repair a failed image pull
 
-The setup script created a pod `broken-app` in `images-lab` that is failing to start. Your job is to diagnose and fix it.
+The `broken-app` Deployment in `images-lab` requests `nginx:nonexistent`. Inspect the Pods with `app=broken-app` and read the Events in `kubectl describe pod`. Check for a missing manifest. A registry rate limit or a network failure needs a different fix.
 
-## Task
-
-1. Check the status of `broken-app` in `images-lab` — it should be in ImagePullBackOff or ErrImagePull.
-2. Use `kubectl describe pod broken-app -n images-lab` to find the error.
-3. Fix the pod by updating its image to `nginx:1.25`. Since you cannot edit a pod's image directly, delete it and recreate it with the correct image and the same name.
-4. Ensure `broken-app` reaches Running state.
+Change the Deployment's `nginx` container to `nginx:alpine`. Wait for the rollout and check the new Pod. Updating the controller makes replacement Pods inherit the fix.
 
 ## Hint
 
-Delete with `kubectl delete pod broken-app -n images-lab` then recreate with `kubectl run broken-app --image=nginx:1.25 -n images-lab`.
+Use `kubectl set image deployment/broken-app nginx=nginx:alpine -n images-lab` and `kubectl rollout status`.

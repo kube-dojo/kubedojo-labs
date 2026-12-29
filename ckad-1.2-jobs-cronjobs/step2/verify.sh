@@ -1,37 +1,17 @@
 #!/bin/bash
-if id 'ubuntu' &>/dev/null; then USER_HOME='/home/ubuntu'; else USER_HOME='/root'; fi
-#!/bin/bash
-for i in $(seq 1 60); do
-  SUCCEEDED=$(kubectl get job parallel-job -n jobs-lab -o jsonpath='{.status.succeeded}' 2>/dev/null)
-  [ "$SUCCEEDED" = "4" ] && break
-  sleep 2
-done
-if [ "$SUCCEEDED" != "4" ]; then
-  echo "FAIL: parallel-job should have 4 succeeded, got: $SUCCEEDED"
-  exit 1
-fi
-
-COMP=$(kubectl get job parallel-job -n jobs-lab -o jsonpath='{.spec.completions}' 2>/dev/null)
-if [ "$COMP" != "4" ]; then
-  echo "FAIL: completions should be 4"
-  exit 1
-fi
-
-PAR=$(kubectl get job parallel-job -n jobs-lab -o jsonpath='{.spec.parallelism}' 2>/dev/null)
-if [ "$PAR" != "2" ]; then
-  echo "FAIL: parallelism should be 2"
-  exit 1
-fi
-
-if [ ! -f $USER_HOME/parallel-count.txt ]; then
-  echo "FAIL: $USER_HOME/parallel-count.txt does not exist"
-  exit 1
-fi
-COUNT=$(cat $USER_HOME/parallel-count.txt | tr -d '[:space:]')
-if [ "$COUNT" != "4" ]; then
-  echo "FAIL: parallel-count.txt should contain 4, got: $COUNT"
-  exit 1
-fi
-
+set -euo pipefail
+USER_HOME=$HOME
+if id ubuntu &>/dev/null; then USER_HOME=/home/ubuntu; fi
+job=$(kubectl get job parallel-process -n jobs-lab -o json)
+jq -e --arg command 'echo Processing item $JOB_COMPLETION_INDEX && sleep 3' '
+  any(.status.conditions[]?; .type == "Complete" and .status == "True") and
+  .spec.template.spec.restartPolicy == "Never" and
+  (.spec.template.spec.containers | length == 1) and
+  .spec.template.spec.containers[0].image == "busybox:1.36" and
+  .spec.template.spec.containers[0].command == ["sh", "-c", $command] and
+  .spec.template.spec.containers[0].name == "worker" and
+  .spec.completionMode == "Indexed" and .spec.parallelism == 2 and
+  .spec.completions == 6 and .status.succeeded == 6 and .status.completedIndexes == "0-5"
+' <<< "$job" >/dev/null
+[[ $(cat "$USER_HOME/parallel-count.txt") == 6 ]]
 echo "PASS"
-exit 0

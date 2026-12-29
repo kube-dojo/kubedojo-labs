@@ -1,45 +1,34 @@
 #!/bin/bash
-mkdir -p "$HOME"/kustomize/base
-
-cat > "$HOME"/kustomize/base/deployment.yaml << 'YAML'
+set -euo pipefail
+dir="$HOME/kustomize/base"
+mkdir -p "$dir"
+cat > "$dir/deployment.yaml" <<'YAML'
 apiVersion: apps/v1
 kind: Deployment
-metadata:
-  name: myapp
+metadata: {name: web-app}
 spec:
   replicas: 1
-  selector:
-    matchLabels:
-      app: myapp
+  selector: {matchLabels: {app: web}}
   template:
-    metadata:
-      labels:
-        app: myapp
+    metadata: {labels: {app: web}}
     spec:
       containers:
-      - name: myapp
+      - name: nginx
         image: nginx:1.25
-        ports:
-        - containerPort: 80
+        ports: [{containerPort: 80}]
+        envFrom: [{configMapRef: {name: app-config}}]
 YAML
-
-cat > "$HOME"/kustomize/base/service.yaml << 'YAML'
+cat > "$dir/service.yaml" <<'YAML'
 apiVersion: v1
 kind: Service
-metadata:
-  name: myapp
+metadata: {name: web-app}
 spec:
-  selector:
-    app: myapp
-  ports:
-  - port: 80
-    targetPort: 80
+  selector: {app: web}
+  ports: [{port: 80}]
 YAML
-
-cat > "$HOME"/kustomize/base/kustomization.yaml << 'YAML'
-resources:
-- deployment.yaml
-- service.yaml
+cat > "$dir/kustomization.yaml" <<'YAML'
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [deployment.yaml, service.yaml]
 YAML
-
-kubectl kustomize "$HOME"/kustomize/base/ > "$HOME"/base-output.yaml
+kubectl kustomize "$dir" > "$HOME/base-output.yaml"

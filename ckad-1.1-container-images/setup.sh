@@ -1,8 +1,10 @@
 #!/bin/bash
+set -euo pipefail
 echo "Waiting for Kubernetes cluster to be ready..."
-until kubectl get nodes 2>/dev/null | grep -q "Ready"; do
-  sleep 2
-done
+if ! kubectl wait --for=condition=Ready node --all --timeout=90s; then
+  echo "Lab setup stopped because the Kubernetes nodes did not become Ready." >&2
+  exit 1
+fi
 
 _seed_k_bashrc() {
   local home line
@@ -17,25 +19,18 @@ _seed_k_bashrc() {
 _seed_k_bashrc \
   'alias k=kubectl' \
   'complete -o default -F __start_kubectl k'
-kubectl create namespace images-lab
 
-# Pre-create a broken pod for step 3
-cat <<YAML | kubectl apply -f -
-apiVersion: v1
-kind: Pod
-metadata:
-  name: broken-app
-  namespace: images-lab
-spec:
-  containers:
-  - name: app
-    image: nginx:9.99.99-nonexistent
-    imagePullPolicy: Always
-YAML
+kubectl create namespace images-lab --dry-run=client -o yaml | kubectl apply -f -
+
+# Seed the failed rollout without resetting a repaired Deployment on retry.
+existing=$(kubectl get deployment broken-app -n images-lab --ignore-not-found -o name)
+if [[ -z $existing ]]; then
+  kubectl create deployment broken-app --image=nginx:nonexistent -n images-lab
+fi
+
+# The repository's kind runner copies the scenario and its driver to these paths.
+if [[ ${BASH_SOURCE[0]:-} == /scenario/setup.sh && -f /opt/harness/run-steps.py ]]; then
+  bash /scenario/ci-negative.sh
+fi
 
 echo "Cluster is ready!"
-
-
-if [ -d /home/ubuntu ]; then
-  chown -R ubuntu:ubuntu /home/ubuntu/ 2>/dev/null || true
-fi

@@ -1,4 +1,10 @@
 #!/bin/bash
-kubectl set image deployment/webapp nginx=nginx:1.25 -n deploy-lab
-kubectl annotate deployment webapp -n deploy-lab kubernetes.io/change-cause="Update to nginx 1.25"
-kubectl rollout status deployment/webapp -n deploy-lab --timeout=60s > "$HOME"/rollout-status.txt
+set -euo pipefail
+kubectl set image deployment/webapp nginx=nginx:1.31.11-alpine -n ckad-deployments
+kubectl rollout status deployment/webapp -n ckad-deployments --timeout=90s
+kubectl set image deployment/webapp nginx=nginx:1.31.11 -n ckad-deployments
+kubectl rollout status deployment/webapp -n ckad-deployments --timeout=90s
+for revision in 1 2 3; do
+  kubectl rollout history deployment/webapp -n ckad-deployments --revision="$revision"
+done
+kubectl rollout status deployment/webapp -n ckad-deployments > "$HOME/rollout-status.txt"

@@ -1,15 +1,9 @@
-# Troubleshoot a Failing Job
+# Diagnose and replace a failed Job
 
-The setup created a Job `broken-job` in `jobs-lab` that keeps failing. Diagnose and fix it.
+Inspect `broken-job` in `jobs-lab`. Find a failed Pod and save its diagnostic log to `$HOME/broken-job.log` before deleting the Job. Compare the message with the container exit code.
 
-## Task
-
-1. Check the status of `broken-job` — it should have failed pods.
-2. Look at the pod logs to understand why it is failing (the command runs `exit 1`).
-3. Delete the broken Job.
-4. Create a new Job named `fixed-job` in `jobs-lab` with image `busybox:1.36` that runs `sh -c "echo Success; exit 0"` with `backoffLimit: 2`.
-5. Wait for `fixed-job` to complete.
+Create `fixed-job` with `backoffLimit: 2` and `restartPolicy: Never`. Use a `worker` container running `busybox:1.36` with `sh -c "echo Success; exit 0"`. Wait for completion and inspect its logs.
 
 ## Hint
 
-Check the command: the original runs `exit 1` (failure). Your fixed version should `exit 0` (success).
+Use `kubectl logs job/broken-job -n jobs-lab` before deleting it. A failed Job's Pods can disappear when the Job is deleted.

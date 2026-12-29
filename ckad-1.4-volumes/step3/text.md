@@ -1,20 +1,9 @@
-# Mount PVCs in Pods
+# Test persistence across Pod replacement
 
-Now use the PVC you created to persist data in a pod.
+In `volumes-lab`, get the UID of `report-stack`. Use `web` to write the UID to both `/usr/share/nginx/html/sentinel.txt` and `/audit/sentinel.txt`.
 
-## Task
-
-1. Create a pod named `pvc-pod` in `volumes-lab` with:
-   - Container: `app` using `busybox:1.36`, command: `sh -c "echo persistent-data > /data/output.txt; sleep 3600"`
-   - Mount the `pvc-data` PVC at `/data`
-
-2. After the pod is running, verify the data was written by executing:
-   ```
-   kubectl exec pvc-pod -n volumes-lab -- cat /data/output.txt
-   ```
-
-3. Save the output to `"$HOME"/persistent-output.txt`.
+Delete the Pod, wait for deletion and reapply `$HOME/report-stack.yaml`. Wait for the new Pod to become Ready. Verify that the scratch sentinel disappeared and the audit sentinel still contains the original UID. Save the new `/audit/runs.log` to `$HOME/persistent-output.txt`.
 
 ## Hint
 
-Use `persistentVolumeClaim` as the volume type with `claimName: pvc-data`.
+Compare the last two `pod-uid=` lines with the sentinel and the current Pod UID. The PVC outlives the Pod and the `emptyDir` is recreated.

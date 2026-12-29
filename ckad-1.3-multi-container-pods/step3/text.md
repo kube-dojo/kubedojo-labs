@@ -1,19 +1,12 @@
-# Build an Adapter Container Pattern
+# Format metrics with an adapter
 
-An adapter container transforms the output of the main application into a standardized format.
+Create Pod `adapter-pod` in `multi-lab` with two `busybox:1.36` containers. Mount an `emptyDir` named `metrics` at `/metrics` in both.
 
-## Task
+- Have `app` append a timestamp, the name `cpu_usage` and an integer from 0 to 99 to `/metrics/raw.log` every five seconds.
+- Have `transformer` wait for the first line, then follow the file and write each line to `/metrics/formatted.log` prefixed with `METRIC: `.
 
-Create a pod named `adapter-pod` in `multi-lab` with:
-
-1. A main container named `app` using `busybox:1.36` that writes raw metrics:
-   - Command: `sh -c "while true; do echo \"$(date +%s) cpu_usage $(( RANDOM % 100 ))\" >> /metrics/raw.log; sleep 5; done"`
-2. An adapter container named `transformer` using `busybox:1.36` that reads raw metrics and outputs in a formatted way:
-   - Command: `sh -c "tail -f /metrics/raw.log | while read line; do echo \"METRIC: $line\" >> /metrics/formatted.log; done"`
-3. Both containers share an `emptyDir` volume named `metrics` mounted at `/metrics`.
-
-Wait until the pod is running and verify that `/metrics/formatted.log` exists inside the `transformer` container.
+Check at least two records in the transformer against the source. A raw record such as `1700000000 cpu_usage 42` should become `METRIC: 1700000000 cpu_usage 42`.
 
 ## Hint
 
-Both containers write/read from the shared `/metrics` volume. The adapter reads `raw.log` and writes `formatted.log`.
+Use `tail -f` with a `while read -r line` loop. Quote the YAML heredoc to keep shell variables intact.

@@ -1,18 +1,14 @@
-# Implement Blue-Green Deployment
+# Switch a Service from blue to green
 
-Blue-green deployments run two versions simultaneously and switch traffic by updating the service selector.
+Create two Deployments in `strategies`, each with three replicas. Use container `nginx` and match the Pod labels in each Deployment selector.
 
-## Task
+| Deployment | Image | Labels |
+| --- | --- | --- |
+| `blue` | `nginx:1.25` | `app: demo`, `version: blue` |
+| `green` | `nginx:1.26` | `app: demo`, `version: green` |
 
-1. Create deployment `blue-app` in `strategy-lab` with image `nginx:1.24`, 3 replicas, labels `app: myapp, version: blue`.
-2. Create a service `myapp-svc` in `strategy-lab` that selects `app: myapp, version: blue` on port 80.
-3. Create deployment `green-app` in `strategy-lab` with image `nginx:1.25`, 3 replicas, labels `app: myapp, version: green`.
-4. Switch traffic to green by patching the service selector to `version: green`:
-   ```
-   kubectl patch svc myapp-svc -n strategy-lab -p '{"spec":{"selector":{"version":"green"}}}'
-   ```
-5. Save the current service selector version to `"$HOME"/active-version.txt`.
+Wait for both rollouts. Expose `blue` as `demo-svc` on port 80. Check the ready backends, then patch the selector to `app: demo`, `version: green`. Leave both Deployments running. Verify that only green Pods are ready backends and save the selector version to `$HOME/active-version.txt`.
 
 ## Hint
 
-The key to blue-green is that both deployments are running, but the service only points to one. See the Kubernetes docs for Service selectors.
+Use `kubectl get endpointslices -n strategies -l kubernetes.io/service-name=demo-svc` and inspect the target references. The EndpointSlice controller needs time to reconcile the new selector.

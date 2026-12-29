@@ -1,16 +1,18 @@
-# Work with Image Tags and Digests
+# Compare tags and digests
 
-Using specific tags (not `latest`) ensures reproducible deployments. In the exam, you may need to update image tags.
+A tag can move. A digest identifies the manifest content. When both appear, the digest selects the content and the tag can still affect the default pull policy.
 
-## Task
+Predict the default policy for each reference below. Use a server dry run in `images-lab` to see the defaults without pulling the images. Save the four lines in order to `$HOME/pull-defaults.txt`, with the image and policy separated by one space.
 
-1. Create a deployment named `pinned-app` with image `httpd:2.4.58` and 2 replicas in `images-lab`.
-2. Update the deployment image to `httpd:2.4.59` using `kubectl set image`.
-3. Verify the rollout succeeded and save the rollout history to `"$HOME"/rollout-history.txt` using:
-   ```
-   kubectl rollout history deployment/pinned-app -n images-lab
-   ```
+```bash
+digest=sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
+```
+
+1. `nginx`
+2. `nginx:alpine`
+3. `nginx@$digest`
+4. `nginx:latest@$digest`
 
 ## Hint
 
-Use `kubectl set image deployment/pinned-app httpd=httpd:2.4.59 -n images-lab` to update.
+Use `kubectl run preview --image=nginx -n images-lab --dry-run=server` with `-o jsonpath='{.spec.containers[0].image}{" "}{.spec.containers[0].imagePullPolicy}{"\n"}'`.

@@ -1,26 +1,30 @@
 #!/bin/bash
-cat <<YAML | kubectl apply -f -
+set -euo pipefail
+cat <<'YAML' | kubectl apply -f -
 apiVersion: v1
 kind: Pod
 metadata:
-  name: sidecar-log
+  name: shared-vol
   namespace: multi-lab
 spec:
   containers:
-  - name: app
+  - name: writer
     image: busybox:1.36
-    command: ["sh", "-c", "while true; do date >> /var/log/app.log; sleep 5; done"]
+    command: ["sh", "-c", "while true; do date >> /shared/log.txt; sleep 5; done"]
     volumeMounts:
-    - name: log-volume
-      mountPath: /var/log
-  - name: log-reader
+    - {name: shared, mountPath: /shared}
+  - name: reader
     image: busybox:1.36
-    command: ["sh", "-c", "tail -f /var/log/app.log"]
+    command: ["sh", "-c", "until test -s /shared/log.txt; do sleep 1; done; exec tail -F /shared/log.txt"]
     volumeMounts:
-    - name: log-volume
-      mountPath: /var/log
+    - {name: shared, mountPath: /shared}
   volumes:
-  - name: log-volume
-    emptyDir: {}
+  - {name: shared, emptyDir: {}}
 YAML
-kubectl wait --for=condition=Ready pod/sidecar-log -n multi-lab --timeout=60s
+kubectl wait -n multi-lab --for=condition=Ready pod/shared-vol --timeout=90s
+# Poll the reader logs from the child shell.
+# shellcheck disable=SC2016
+timeout 30 bash -c '
+  until [[ $(kubectl logs -n multi-lab shared-vol -c reader | wc -l) -ge 2 ]]; do
+    sleep 1
+  done'

@@ -1,13 +1,14 @@
-# Control Image Pull Policies
+# Compare image pull policies
 
-Kubernetes supports three image pull policies: `Always`, `IfNotPresent`, and `Never`. The default depends on the tag used.
+Create two Pods in `images-lab`, each with one container named `nginx` using `nginx:alpine`.
 
-## Task
+- Set `pull-always` to `Always`.
+- Set `pull-ifnotpresent` to `IfNotPresent`.
 
-1. Create a pod named `always-pull` in the `images-lab` namespace with image `nginx:1.25` and `imagePullPolicy: Always`.
-2. Create a pod named `ifnotpresent-pull` in the `images-lab` namespace with image `nginx:1.25` and `imagePullPolicy: IfNotPresent`.
-3. Save the imagePullPolicy of the `always-pull` pod to `"$HOME"/pull-policy.txt`.
+Wait for both Pods to be Ready. Save the policy of `pull-always` to `$HOME/pull-policy.txt`.
+
+`Always` resolves the image reference on each launch. The runtime can still reuse cached layers. `IfNotPresent` uses a local image when available. The stored policy alone cannot tell you how many bytes the node downloaded.
 
 ## Hint
 
-Generate YAML with `kubectl run always-pull --image=nginx:1.25 --dry-run=client -o yaml`, then add `imagePullPolicy: Always` under the container spec.
+Use `kubectl run --dry-run=client -o yaml` to draft a Pod and set `imagePullPolicy` under the container.

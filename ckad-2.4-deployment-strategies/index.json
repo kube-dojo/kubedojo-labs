@@ -1,6 +1,6 @@
 {
   "title": "CKAD 2.4: Deployment Strategies",
-  "description": "Implement rolling update, recreate, blue-green, and canary deployment strategies",
+  "description": "Implement rolling update, recreate, and blue-green deployment strategies",
   "difficulty": "Advanced",
   "time": "35 minutes",
   "details": {

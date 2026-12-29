@@ -1,22 +1,18 @@
 #!/bin/bash
-if id 'ubuntu' &>/dev/null; then USER_HOME='/home/ubuntu'; else USER_HOME='/root'; fi
-#!/bin/bash
-# broken-job should be deleted
-kubectl get job broken-job -n jobs-lab > /dev/null 2>&1
-if [ $? -eq 0 ]; then
-  echo "FAIL: broken-job should be deleted"
-  exit 1
-fi
-
-for i in $(seq 1 30); do
-  SUCC=$(kubectl get job fixed-job -n jobs-lab -o jsonpath='{.status.succeeded}' 2>/dev/null)
-  [ "$SUCC" = "1" ] && break
-  sleep 2
-done
-if [ "$SUCC" != "1" ]; then
-  echo "FAIL: fixed-job should have succeeded"
-  exit 1
-fi
-
+set -euo pipefail
+USER_HOME=$HOME
+if id ubuntu &>/dev/null; then USER_HOME=/home/ubuntu; fi
+broken=$(kubectl get job broken-job -n jobs-lab --ignore-not-found -o name)
+[[ -z $broken ]]
+[[ $(cat "$USER_HOME/broken-job.log") == 'Backup failed: missing input' ]]
+kubectl get job fixed-job -n jobs-lab -o json | jq -e --arg command 'echo Success; exit 0' '
+  any(.status.conditions[]?; .type == "Complete" and .status == "True") and
+  .spec.template.spec.restartPolicy == "Never" and
+  (.spec.template.spec.containers | length == 1) and
+  .spec.template.spec.containers[0].image == "busybox:1.36" and
+  .spec.template.spec.containers[0].command == ["sh", "-c", $command] and
+  .spec.template.spec.containers[0].name == "worker" and
+  .spec.backoffLimit == 2 and .status.succeeded == 1
+' >/dev/null
+[[ $(kubectl logs job/fixed-job -n jobs-lab) == Success ]]
 echo "PASS"
-exit 0

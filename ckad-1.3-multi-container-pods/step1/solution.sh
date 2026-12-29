@@ -1,26 +1,38 @@
 #!/bin/bash
-cat <<YAML | kubectl apply -f -
+set -euo pipefail
+cat <<'YAML' | kubectl apply -f -
 apiVersion: v1
 kind: Pod
 metadata:
-  name: web-init
+  name: full-pattern
   namespace: multi-lab
 spec:
   initContainers:
-  - name: init-config
-    image: busybox:1.36
-    command: ["sh", "-c", "echo Initialized > /work-dir/status.txt"]
+  - name: config-init
+    image: busybox
+    command: ['sh', '-c', 'echo "Welcome to CKAD!" > /data/index.html && echo "Configuration written"']
     volumeMounts:
-    - name: shared-data
-      mountPath: /work-dir
+    - {name: html, mountPath: /data}
   containers:
-  - name: web
-    image: nginx:1.25
+  - name: nginx
+    image: nginx
+    ports: [{containerPort: 80}]
     volumeMounts:
-    - name: shared-data
-      mountPath: /usr/share/nginx/html
+    - {name: html, mountPath: /usr/share/nginx/html}
+  - name: monitor
+    image: busybox
+    command: ['sh', '-c', 'while true; do cat /data/index.html; sleep 10; done']
+    volumeMounts:
+    - {name: html, mountPath: /data}
   volumes:
-  - name: shared-data
-    emptyDir: {}
+  - {name: html, emptyDir: {}}
 YAML
-kubectl wait --for=condition=Ready pod/web-init -n multi-lab --timeout=60s
+kubectl wait -n multi-lab --for=condition=Ready pod/full-pattern --timeout=90s
+kubectl logs -n multi-lab full-pattern -c config-init
+kubectl exec -n multi-lab full-pattern -c monitor -- wget -qO- http://127.0.0.1/
+# Poll the monitor logs from the child shell.
+# shellcheck disable=SC2016
+timeout 30 bash -c '
+  until [[ $(kubectl logs -n multi-lab full-pattern -c monitor | grep -Fxc "Welcome to CKAD!") -ge 2 ]]; do
+    sleep 1
+  done'
