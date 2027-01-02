@@ -13,7 +13,7 @@ kubectl run test-pod --image=busybox --dry-run=client -o yaml
 This creates a valid Pod manifest **without actually creating the pod**. You can redirect it to a file and edit it:
 
 ```bash
-kubectl run test-pod --image=busybox --command -- sleep 3600 --dry-run=client -o yaml > /tmp/test.yaml
+kubectl run test-pod --image=busybox --dry-run=client -o yaml --command -- sleep 3600 > /tmp/test.yaml
 ```
 
 This works for many resource types:
