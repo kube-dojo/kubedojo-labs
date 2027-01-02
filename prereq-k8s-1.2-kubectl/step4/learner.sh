@@ -3,12 +3,10 @@
 kubectl run test-pod --image=busybox --dry-run=client -o yaml
 
 # expect-exit: 0
-kubectl run test-pod --image=busybox --command -- sleep 3600 --dry-run=client -o yaml > /tmp/test.yaml
+kubectl run test-pod --image=busybox --dry-run=client -o yaml --command -- sleep 3600 > /tmp/test.yaml
 
 # expect-exit: 0
 # expect-output: ^pod/test-pod$
-cat /tmp/test.yaml
-kubectl get pod test-pod
 kubectl apply --dry-run=client -f /tmp/test.yaml -o name
 
 # expect-exit: 1
